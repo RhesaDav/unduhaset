@@ -1,0 +1,370 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                               String              @id @default(cuid())
+  name                             String
+  email                            String              @unique
+  password                         String
+  isActive                         Boolean             @default(true)
+  roleId                           String
+  role                             Role                @relation(fields: [roleId], references: [id])
+  referralCode                     String?             @unique
+  referredByUserId                 String?
+  referralType                     ReferralType?
+  partnerCommissionRemainderRupiah Int                 @default(0)
+  referredBy                       User?               @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  referrals                        User[]              @relation("UserReferrals")
+  referralRewardsMade              ReferralReward[]    @relation("ReferralRewardReferrer")
+  referralRewardsReceived          ReferralReward[]    @relation("ReferralRewardReferred")
+  partnerCommissions               PartnerCommission[]
+  wallet                           Wallet?
+  quotes                           DownloadQuote[]
+  downloads                        DownloadOrder[]
+  walletTransactions               WalletTransaction[]
+  topupTransactions                TopupTransaction[]
+  promoRedemptions                 PromoRedemption[]
+  dailyClaims                      DailyClaim[]
+  createdAt                        DateTime            @default(now())
+  updatedAt                        DateTime            @updatedAt
+
+  @@index([referredByUserId])
+  @@map("users")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String?
+  isSystem    Boolean          @default(false)
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String?
+  roles       RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+enum TopupStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+enum ReferralType {
+  MEMBER
+  MERCHANT
+}
+
+model TopupTransaction {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId           String           @unique
+  providerRef       String?          @unique
+  amount            Int
+  credits           Int              @default(0)
+  uniqueCode        Int              @default(0)
+  totalAmount       Int
+  status            TopupStatus      @default(PENDING)
+  qrisString        String?
+  qrImageUrl        String?
+  expiresAt         DateTime
+  paidAt            DateTime?
+  promoCodeId       String?
+  promoCode         PromoCode?       @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  promoDiscount     Int              @default(0)
+  promoBonusCredits Int              @default(0)
+  redemption        PromoRedemption?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@map("topup_transactions")
+}
+
+model Wallet {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  balance   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("wallets")
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id           String    @id @default(cuid())
+  name         String
+  providerId   String    @unique
+  categoryId   String?
+  category     Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  priceCredits Int
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+model CreditSetting {
+  id              String   @id @default("default")
+  rupiahPerCredit Int?
+  updatedAt       DateTime @updatedAt
+
+  @@map("credit_settings")
+}
+
+model ReferralProgramSetting {
+  id                         String   @id @default("default")
+  isActive                   Boolean  @default(false)
+  newMemberBonusCredits      Int      @default(5)
+  memberReferrerBonusCredits Int      @default(5)
+  minimumTopupRupiah         Int      @default(10000)
+  merchantCommissionPct      Int      @default(10)
+  merchantAttributionDays    Int      @default(90)
+  updatedAt                  DateTime @updatedAt
+
+  @@map("referral_program_settings")
+}
+
+model WalletTransaction {
+  id              String         @id @default(cuid())
+  userId          String
+  downloadOrderId String?
+  type            String
+  amount          Int
+  balanceAfter    Int
+  note            String?
+  createdAt       DateTime       @default(now())
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  downloadOrder   DownloadOrder? @relation(fields: [downloadOrderId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, downloadOrderId, type])
+  @@index([userId, createdAt])
+  @@map("wallet_transactions")
+}
+
+model PricingRule {
+  id                     String   @id @default(cuid())
+  source                 String
+  productId              String   @default("*")
+  creditsPerProviderUnit Decimal  @default(1) @db.Decimal(14, 6)
+  markupCredits          Int      @default(0)
+  isActive               Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@unique([source, productId])
+  @@map("pricing_rules")
+}
+
+model DownloadQuote {
+  id        String                @id @default(cuid())
+  userId    String
+  url       String
+  source    String
+  title     String
+  thumbnail String?
+  expiresAt DateTime
+  createdAt DateTime              @default(now())
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  options   DownloadQuoteOption[]
+  orders    DownloadOrder[]
+
+  @@index([userId, createdAt])
+  @@map("download_quotes")
+}
+
+model DownloadQuoteOption {
+  id                   String          @id @default(cuid())
+  quoteId              String
+  productId            String
+  source               String
+  description          String
+  providerCharge       Decimal         @db.Decimal(14, 4)
+  productName          String?
+  priceCredits         Int?
+  priceRupiah          Int?
+  rupiahPerCredit      Int?
+  productUpdatedAt     DateTime?
+  pricingRuleUpdatedAt DateTime?
+  selected             Boolean         @default(false)
+  stable               Boolean         @default(false)
+  quote                DownloadQuote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  orders               DownloadOrder[]
+
+  @@unique([quoteId, productId])
+  @@map("download_quote_options")
+}
+
+model DownloadOrder {
+  id                String               @id @default(cuid())
+  userId            String
+  quoteId           String?
+  quoteOptionId     String?
+  idempotencyKey    String               @unique
+  providerTaskId    String?              @unique
+  url               String
+  source            String
+  title             String
+  thumbnail         String?
+  productId         String
+  optionDescription String
+  providerCharge    Decimal              @db.Decimal(14, 4)
+  priceCredits      Int
+  priceRupiah       Int?
+  rupiahPerCredit   Int?
+  isDuplicated      Boolean              @default(false)
+  status            String               @default("submitting")
+  providerStatus    Int?
+  output            Json?
+  failureMessage    String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  quote             DownloadQuote?       @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  quoteOption       DownloadQuoteOption? @relation(fields: [quoteOptionId], references: [id], onDelete: SetNull)
+  transactions      WalletTransaction[]
+  referralReward    ReferralReward?
+  partnerCommission PartnerCommission?
+
+  @@index([userId, createdAt])
+  @@map("download_orders")
+}
+
+model ReferralReward {
+  id              String        @id @default(cuid())
+  referredUserId  String        @unique
+  referrerUserId  String
+  downloadOrderId String        @unique
+  bonusCredits    Int
+  referrerCredits Int
+  createdAt       DateTime      @default(now())
+  referredUser    User          @relation("ReferralRewardReferred", fields: [referredUserId], references: [id], onDelete: Restrict)
+  referrer        User          @relation("ReferralRewardReferrer", fields: [referrerUserId], references: [id], onDelete: Restrict)
+  downloadOrder   DownloadOrder @relation(fields: [downloadOrderId], references: [id], onDelete: Restrict)
+
+  @@index([referrerUserId, createdAt])
+  @@map("referral_rewards")
+}
+
+model PartnerCommission {
+  id                String        @id @default(cuid())
+  partnerUserId     String
+  downloadOrderId   String        @unique
+  commissionCredits Int
+  commissionRupiah  Int           @default(0)
+  commissionPct     Int
+  createdAt         DateTime      @default(now())
+  partner           User          @relation(fields: [partnerUserId], references: [id], onDelete: Restrict)
+  downloadOrder     DownloadOrder @relation(fields: [downloadOrderId], references: [id], onDelete: Restrict)
+
+  @@index([partnerUserId, createdAt])
+  @@map("partner_commissions")
+}
+
+enum PromoType {
+  BONUS_CREDITS
+  PERCENT
+}
+
+model PromoCode {
+  id                String             @id @default(cuid())
+  code              String             @unique
+  description       String?
+  type              PromoType          @default(BONUS_CREDITS)
+  value             Int
+  maxUses           Int?
+  maxUsesPerUser    Int                @default(1)
+  startsAt          DateTime?
+  expiresAt         DateTime?
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  topupTransactions TopupTransaction[]
+  redemptions       PromoRedemption[]
+
+  @@map("promo_codes")
+}
+
+model PromoRedemption {
+  id                 String           @id @default(cuid())
+  promoCodeId        String
+  userId             String
+  topupTransactionId String           @unique
+  discountAmount     Int              @default(0)
+  bonusCredits       Int              @default(0)
+  createdAt          DateTime         @default(now())
+  promoCode          PromoCode        @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topupTransaction   TopupTransaction @relation(fields: [topupTransactionId], references: [id], onDelete: Cascade)
+
+  @@index([promoCodeId, userId])
+  @@map("promo_redemptions")
+}
+
+model DailyRewardSetting {
+  id                 String   @id @default("default")
+  isActive           Boolean  @default(false)
+  credits            Int      @default(0)
+  streakCycleDays    Int      @default(7)
+  streakBonusCredits Int      @default(0)
+  updatedAt          DateTime @updatedAt
+
+  @@map("daily_reward_settings")
+}
+
+model DailyClaim {
+  id        String   @id @default(cuid())
+  userId    String
+  claimDate String
+  streak    Int
+  credits   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, claimDate])
+  @@index([userId, createdAt])
+  @@map("daily_claims")
+}
