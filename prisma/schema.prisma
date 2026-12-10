@@ -31,6 +31,10 @@ model User {
   topupTransactions                TopupTransaction[]
   promoRedemptions                 PromoRedemption[]
   dailyClaims                      DailyClaim[]
+  notifications                    Notification[]
+  chatConversations                ChatConversation[]
+  assignedChats                    ChatConversation[]  @relation("ChatAssignedAdmin")
+  chatMessages                     ChatMessage[]
   createdAt                        DateTime            @default(now())
   updatedAt                        DateTime            @updatedAt
 
@@ -367,4 +371,56 @@ model DailyClaim {
   @@unique([userId, claimDate])
   @@index([userId, createdAt])
   @@map("daily_claims")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model ChatConversation {
+  id            String        @id @default(cuid())
+  userId        String
+  // Non-null only while the conversation is open. A unique nullable column lets
+  // PostgreSQL enforce "one open conversation per user" while allowing many
+  // closed conversations (nulls never collide in a unique index).
+  openKey       String?       @unique
+  assignedToId  String?
+  status        String        @default("open")
+  lastMessageAt DateTime      @default(now())
+  userUnread    Int           @default(0)
+  adminUnread   Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedTo    User?         @relation("ChatAssignedAdmin", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages      ChatMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([userId, status])
+  @@map("chat_conversations")
+}
+
+model ChatMessage {
+  id             String           @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime         @default(now())
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
 }

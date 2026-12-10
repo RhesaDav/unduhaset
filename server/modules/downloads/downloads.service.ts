@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type Notification } from '@prisma/client';
 import { prisma } from '@server/lib/prisma';
 import {
   createProviderOrder,
@@ -9,6 +9,11 @@ import {
 import { AppError } from '@server/utils/AppError';
 import { getDownloadSource } from './downloadSources';
 import { rewardCompletedOrder } from '@server/modules/referrals/referrals.service';
+import {
+  createNotificationInTx,
+  notifySafely,
+  publishNotifications,
+} from '@server/modules/notifications/notifications.service';
 import { classifyProviderTask } from './providerOrderStatus';
 import type { CreateOrderInput, CreateQuoteInput, OrderQueryInput } from './downloads.schema';
 
@@ -276,6 +281,13 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
         where: { id: order.id },
         data: { status: 'needs_review', failureMessage: 'Provider response was inconclusive.' },
       });
+      await notifySafely({
+        userId,
+        type: 'download.needs_review',
+        title: 'Unduhan sedang ditinjau',
+        body: `Status unduhan "${quote.title}" belum pasti. Tim kami akan meninjaunya.`,
+        data: { orderId: order.id },
+      });
       throw new AppError(
         'Order status is being reviewed. Check your download history before retrying.',
         502,
@@ -292,6 +304,13 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
     await prisma.downloadOrder.update({
       where: { id: order.id },
       data: { status: 'failed', failureMessage: message },
+    });
+    await notifySafely({
+      userId,
+      type: 'download.refunded',
+      title: 'Kredit dikembalikan',
+      body: `Unduhan "${quote.title}" gagal. ${order.priceCredits} kredit telah dikembalikan ke dompet Anda.`,
+      data: { orderId: order.id, credits: order.priceCredits },
     });
     throw new AppError('The download provider rejected this order. Credits were returned.', 502);
   }
@@ -312,6 +331,13 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       order.priceCredits,
       'Duplicate provider task; credits returned.',
     );
+    await notifySafely({
+      userId,
+      type: 'download.refunded',
+      title: 'Unduhan duplikat',
+      body: `Aset "${quote.title}" sudah pernah diproses. ${order.priceCredits} kredit telah dikembalikan.`,
+      data: { orderId: order.id, credits: order.priceCredits },
+    });
   }
   return hideProviderCost(updatedOrder);
 }
@@ -334,46 +360,80 @@ export async function refreshOrder(userId: string, id: string) {
   const safeOutput = output?.length ? output : null;
   const decision = classifyProviderTask(task.status, Boolean(safeOutput));
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const current = await tx.downloadOrder.findUniqueOrThrow({ where: { id } });
-    if (current.status === 'ready' || current.status === 'failed') return current;
+  const updated = await (async () => {
+    const outbox: Notification[] = [];
+    const result = await prisma.$transaction(async (tx) => {
+      const current = await tx.downloadOrder.findUniqueOrThrow({ where: { id } });
+      if (current.status === 'ready' || current.status === 'failed') return current;
 
-    // Never downgrade an order an admin is already reviewing back to "processing".
-    const nextStatus =
-      current.status === 'needs_review' && decision.status === 'processing'
-        ? 'needs_review'
-        : decision.status;
+      // Never downgrade an order an admin is already reviewing back to "processing".
+      const nextStatus =
+        current.status === 'needs_review' && decision.status === 'processing'
+          ? 'needs_review'
+          : decision.status;
 
-    const transitioned = await tx.downloadOrder.updateMany({
-      where: { id, status: { in: ['submitting', 'processing', 'needs_review'] } },
-      data: {
-        providerStatus: task.status ?? null,
-        status: nextStatus,
-        failureMessage: decision.failureMessage,
-        ...(nextStatus === 'ready' && safeOutput
-          ? { output: safeOutput, failureMessage: null }
-          : {}),
-        ...(task.title ? { title: task.title } : {}),
-        ...(task.thumbnail !== undefined ? { thumbnail: task.thumbnail } : {}),
-      },
+      const transitioned = await tx.downloadOrder.updateMany({
+        where: { id, status: { in: ['submitting', 'processing', 'needs_review'] } },
+        data: {
+          providerStatus: task.status ?? null,
+          status: nextStatus,
+          failureMessage: decision.failureMessage,
+          ...(nextStatus === 'ready' && safeOutput
+            ? { output: safeOutput, failureMessage: null }
+            : {}),
+          ...(task.title ? { title: task.title } : {}),
+          ...(task.thumbnail !== undefined ? { thumbnail: task.thumbnail } : {}),
+        },
+      });
+
+      if (transitioned.count > 0) {
+        if (decision.refund) {
+          await refundOrderInTransaction(
+            tx,
+            id,
+            userId,
+            order.priceCredits,
+            'Refund after the provider failed this order.',
+          );
+          outbox.push(
+            await createNotificationInTx(tx, {
+              userId,
+              type: 'download.refunded',
+              title: 'Kredit dikembalikan',
+              body: `Unduhan "${current.title}" gagal. ${order.priceCredits} kredit telah dikembalikan ke dompet Anda.`,
+              data: { orderId: id, credits: order.priceCredits },
+            }),
+          );
+        } else if (nextStatus === 'ready') {
+          await rewardCompletedOrder(tx, id, outbox);
+          outbox.push(
+            await createNotificationInTx(tx, {
+              userId,
+              type: 'download.ready',
+              title: 'Unduhan siap',
+              body: `Aset "${current.title}" sudah selesai dan siap diunduh.`,
+              data: { orderId: id },
+            }),
+          );
+        } else if (nextStatus === 'needs_review') {
+          outbox.push(
+            await createNotificationInTx(tx, {
+              userId,
+              type: 'download.needs_review',
+              title: 'Unduhan sedang ditinjau',
+              body: `Status unduhan "${current.title}" belum pasti. Tim kami akan meninjaunya.`,
+              data: { orderId: id },
+            }),
+          );
+        }
+      }
+
+      return tx.downloadOrder.findUniqueOrThrow({ where: { id } });
     });
 
-    if (transitioned.count > 0) {
-      if (decision.refund) {
-        await refundOrderInTransaction(
-          tx,
-          id,
-          userId,
-          order.priceCredits,
-          'Refund after the provider failed this order.',
-        );
-      } else if (nextStatus === 'ready') {
-        await rewardCompletedOrder(tx, id);
-      }
-    }
-
-    return tx.downloadOrder.findUniqueOrThrow({ where: { id } });
-  });
+    publishNotifications(outbox);
+    return result;
+  })();
   return hideProviderCost(updated);
 }
 

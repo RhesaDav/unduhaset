@@ -1,7 +1,11 @@
 import crypto from 'node:crypto';
-import { Prisma, TopupStatus } from '@prisma/client';
+import { Prisma, TopupStatus, type Notification } from '@prisma/client';
 import { prisma } from '@server/lib/prisma';
 import { getCreditSetting } from '@server/modules/credit-settings/credit-settings.service';
+import {
+  createNotificationInTx,
+  publishNotifications,
+} from '@server/modules/notifications/notifications.service';
 import { applyPromoRedemption, resolvePromoForTopup } from '@server/modules/promos/promos.service';
 import { evaluateReferralActivation } from '@server/modules/referrals/referrals.service';
 import { AppError } from '@server/utils/AppError';
@@ -27,7 +31,8 @@ function mapStatus(status: QrisInvoice['status']): TopupStatus {
 }
 
 async function markTopupPaid(topupId: string, paidAtStr?: string | null) {
-  return prisma.$transaction(async (tx) => {
+  const outbox: Notification[] = [];
+  const topup = await prisma.$transaction(async (tx) => {
     const topup = await tx.topupTransaction.findUnique({ where: { id: topupId } });
     if (!topup) {
       throw new AppError('Transaksi top up tidak ditemukan.', 404);
@@ -70,10 +75,24 @@ async function markTopupPaid(topupId: string, paidAtStr?: string | null) {
     });
 
     await applyPromoRedemption(tx, updatedTopup);
-    await evaluateReferralActivation(tx, topup.userId);
+
+    outbox.push(
+      await createNotificationInTx(tx, {
+        userId: topup.userId,
+        type: 'wallet.topup.paid',
+        title: 'Top up berhasil',
+        body: `${topup.credits} kredit telah ditambahkan. Saldo Anda sekarang ${wallet.balance} kredit.`,
+        data: { topupId: topup.id, credits: topup.credits, balance: wallet.balance },
+      }),
+    );
+
+    await evaluateReferralActivation(tx, topup.userId, outbox);
 
     return updatedTopup;
   });
+
+  publishNotifications(outbox);
+  return topup;
 }
 
 export async function createTopup(userId: string, amount: number, promoCode?: string) {

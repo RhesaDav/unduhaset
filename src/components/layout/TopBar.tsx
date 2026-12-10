@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
 import { api } from '@/lib/api';
 import type { ApiResponse, WalletData } from '@/types/api';
@@ -124,6 +125,8 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
         </button>
 
         <ThemeToggle compact />
+
+        <NotificationBell />
 
         <div className="relative" ref={menuRef}>
           <button

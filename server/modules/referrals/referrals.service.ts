@@ -1,6 +1,7 @@
-import { randomBytes } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+﻿import { randomBytes } from 'node:crypto';
+import { Prisma, type Notification } from '@prisma/client';
 import { prisma } from '@server/lib/prisma';
+import { createNotificationInTx } from '@server/modules/notifications/notifications.service';
 import { AppError } from '@server/utils/AppError';
 import type { ReferralProgramSettingInput } from './referrals.schema';
 
@@ -113,7 +114,11 @@ async function hasQualifiedTopup(
   return (topups._sum.totalAmount ?? 0) >= minimumRupiah;
 }
 
-export async function evaluateReferralActivation(tx: Prisma.TransactionClient, userId: string) {
+export async function evaluateReferralActivation(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  outbox?: Notification[],
+) {
   const [setting, referredUser] = await Promise.all([
     tx.referralProgramSetting.findUnique({ where: { id: 'default' } }),
     tx.user.findUnique({
@@ -171,6 +176,31 @@ export async function evaluateReferralActivation(tx: Prisma.TransactionClient, u
     'referral_bonus',
     `Bonus referral untuk ${userId}.`,
   );
+
+  if (outbox) {
+    if (setting.newMemberBonusCredits > 0) {
+      outbox.push(
+        await createNotificationInTx(tx, {
+          userId,
+          type: 'referral.welcome',
+          title: 'Bonus member baru',
+          body: `Selamat! ${setting.newMemberBonusCredits} kredit bonus telah masuk ke dompet Anda.`,
+          data: { credits: setting.newMemberBonusCredits },
+        }),
+      );
+    }
+    if (referrerBonus > 0) {
+      outbox.push(
+        await createNotificationInTx(tx, {
+          userId: referredUser.referredBy.id,
+          type: 'referral.bonus',
+          title: 'Bonus referral',
+          body: `${referrerBonus} kredit bonus dari referral Anda telah masuk.`,
+          data: { credits: referrerBonus },
+        }),
+      );
+    }
+  }
 }
 
 function isWithinMerchantAttribution(createdAt: Date, memberCreatedAt: Date, days: number) {
@@ -178,7 +208,11 @@ function isWithinMerchantAttribution(createdAt: Date, memberCreatedAt: Date, day
   return createdAt.getTime() <= memberCreatedAt.getTime() + days * 24 * 60 * 60 * 1000;
 }
 
-export async function rewardCompletedOrder(tx: Prisma.TransactionClient, downloadOrderId: string) {
+export async function rewardCompletedOrder(
+  tx: Prisma.TransactionClient,
+  downloadOrderId: string,
+  outbox?: Notification[],
+) {
   const order = await tx.downloadOrder.findUnique({
     where: { id: downloadOrderId },
     include: {
@@ -198,7 +232,7 @@ export async function rewardCompletedOrder(tx: Prisma.TransactionClient, downloa
 
   const setting = await tx.referralProgramSetting.findUnique({ where: { id: 'default' } });
   if (!setting?.isActive) return;
-  await evaluateReferralActivation(tx, order.userId);
+  await evaluateReferralActivation(tx, order.userId, outbox);
 
   const referrer = order.user.referredBy;
   if (
@@ -267,5 +301,16 @@ export async function rewardCompletedOrder(tx: Prisma.TransactionClient, downloa
         note: `Komisi merchant ${setting.merchantCommissionPct}% dari unduhan ${order.title}.`,
       },
     });
+    if (outbox) {
+      outbox.push(
+        await createNotificationInTx(tx, {
+          userId: referrer.id,
+          type: 'referral.commission',
+          title: 'Komisi merchant',
+          body: `${commissionCredits} kredit komisi dari unduhan "${order.title}" telah masuk.`,
+          data: { credits: commissionCredits, orderId: order.id },
+        }),
+      );
+    }
   }
 }
