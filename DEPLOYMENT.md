@@ -40,7 +40,7 @@ Sisanya di bawah adalah setup pertama kali.
 
 ```bash
 sudo apt update
-sudo apt install -y nginx postgresql certbot python3-certbot-nginx curl unzip
+sudo apt install -y nginx postgresql certbot python3-certbot-nginx curl unzip ufw
 
 # Node.js 22 LTS — runtime API
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
@@ -163,6 +163,19 @@ pm2 save
 pm2 startup          # jalankan perintah yang dicetak, sekali saja
 ```
 
+> API menutup semua koneksi SSE lalu memutus Prisma saat menerima
+> `SIGTERM`/`SIGINT`, dan keluar sendiri dalam <7s (di bawah `kill_timeout` 8s).
+> Jadi `pm2 reload` tetap bersih dan klien SSE menyambung ulang otomatis.
+
+Aktifkan rotasi log PM2 agar `logs/` tidak memenuhi disk (sekali saja):
+
+```bash
+pm2 install pm2-logrotate
+pm2 set pm2-logrotate:max_size 10M
+pm2 set pm2-logrotate:retain 14
+pm2 set pm2-logrotate:compress true
+```
+
 Verifikasi:
 
 ```bash
@@ -190,7 +203,23 @@ sudo certbot --nginx -d domain-anda.com -d www.domain-anda.com
 
 Setelah ini cookie otomatis `Secure` karena `NODE_ENV=production` + HTTPS.
 
-## 9. Verifikasi produksi
+## 9. Firewall (ufw)
+
+Buka hanya SSH, HTTP, dan HTTPS. Port `4000` (API/PM2) dan `5432`
+(PostgreSQL) hanya boleh diakses dari localhost, tidak dari internet.
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status verbose
+```
+
+Dari mesin lain, koneksi ke `:4000` dan `:5432` harus **timeout / connection
+refused**.
+
+## 10. Verifikasi produksi
 
 ```bash
 # health lewat nginx
@@ -213,11 +242,14 @@ Checklist manual:
 - [ ] Refresh di `/dashboard` tidak 404.
 - [ ] `/api/v1/health` mengembalikan `status: "ok"`.
 - [ ] `pm2 ls` status `online`, log tanpa error berulang.
+- [ ] `ufw status` hanya membuka 22/80/443; `:4000` & `:5432` tertutup dari luar.
+- [ ] `pm2-logrotate` aktif dan `logs/` tidak menumpuk.
+- [ ] Notifikasi realtime (bell) muncul tanpa refresh; `pm2 reload` tidak menimbulkan error.
 - [ ] Migrasi tercatat di tabel `_prisma_migrations`.
 - [ ] Webhook QRIS diarahkan ke `https://domain-anda.com/api/v1/wallet/webhook/qris`,
       signature valid (header `X-APIQris-Signature` + `X-APIQris-Timestamp`).
 
-## 10. Update rilis berikutnya
+## 11. Update rilis berikutnya
 
 ```bash
 cd /var/www/unduhstok
@@ -238,7 +270,7 @@ bun install --frozen-lockfile && bun run build
 pm2 reload unduhstok-api --update-env
 ```
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 **502 Bad Gateway**
 API mati atau port beda. Cek `pm2 logs unduhstok-api` dan
@@ -264,7 +296,7 @@ Permission `dist` tidak terbaca `www-data`. Jalankan
 Pesan menyebut field yang salah. Perbaiki `.env`, lalu
 `pm2 reload unduhstok-api --update-env`.
 
-## 12. Backup database (disarankan)
+## 13. Backup database (disarankan)
 
 ```bash
 sudo mkdir -p /var/backups/unduhstok

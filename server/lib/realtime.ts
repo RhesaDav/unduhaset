@@ -59,3 +59,19 @@ export function sendToUserAndAdmins(userId: string, event: string, data: unknown
 export function connectionCount(): number {
   return clients.size;
 }
+
+/**
+ * End every open SSE stream. Called during shutdown: server.close() waits for
+ * all connections to finish, and SSE streams never end on their own, so without
+ * this the process would only stop when PM2 SIGKILLs it past kill_timeout.
+ */
+export function closeAllClients(): void {
+  for (const client of clients) {
+    try {
+      client.res.end();
+    } catch {
+      // Socket already gone; nothing left to clean up.
+    }
+  }
+  clients.clear();
+}
