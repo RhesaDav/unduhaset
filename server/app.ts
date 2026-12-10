@@ -7,7 +7,10 @@ import { prisma } from '@server/lib/prisma';
 import { errorHandler } from '@server/middleware/errorHandler';
 import authRoutes from '@server/modules/auth/auth.routes';
 import analyticsRoutes from '@server/modules/analytics/analytics.routes';
+import chatRoutes from '@server/modules/chat/chat.routes';
 import downloadsRoutes from '@server/modules/downloads/downloads.routes';
+import notificationsRoutes from '@server/modules/notifications/notifications.routes';
+import realtimeRoutes from '@server/modules/realtime/realtime.routes';
 import productsRoutes from '@server/modules/products/products.routes';
 import creditSettingsRoutes from '@server/modules/credit-settings/credit-settings.routes';
 import promosRoutes from '@server/modules/promos/promos.routes';
@@ -60,7 +63,10 @@ export function createApp() {
 
   app.use(`${env.API_PREFIX}/auth`, authRoutes);
   app.use(`${env.API_PREFIX}/analytics`, analyticsRoutes);
+  app.use(`${env.API_PREFIX}/chat`, chatRoutes);
   app.use(`${env.API_PREFIX}/downloads`, downloadsRoutes);
+  app.use(`${env.API_PREFIX}/notifications`, notificationsRoutes);
+  app.use(`${env.API_PREFIX}/realtime`, realtimeRoutes);
   app.use(`${env.API_PREFIX}/products`, productsRoutes);
   app.use(`${env.API_PREFIX}/settings/credit`, creditSettingsRoutes);
   app.use(`${env.API_PREFIX}/referrals`, referralsRoutes);

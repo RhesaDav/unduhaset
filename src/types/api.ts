@@ -317,3 +317,70 @@ export interface AdminTopupItem extends TopupTransaction {
     role: { name: string };
   };
 }
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  data: unknown;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatMessageItem {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatConversationSummary {
+  id: string;
+  status: string;
+  assignedToId: string | null;
+  lastMessageAt: string;
+  unread: number;
+}
+
+export interface ChatUserPayload {
+  conversation: ChatConversationSummary | null;
+  messages: ChatMessageItem[];
+}
+
+export interface AdminChatLastMessage {
+  id: string;
+  body: string;
+  senderId: string;
+  createdAt: string;
+}
+
+export interface AdminChatConversation {
+  id: string;
+  status: string;
+  lastMessageAt: string;
+  adminUnread: number;
+  createdAt: string;
+  user: { id: string; name: string; email: string; role: { name: string } };
+  assignedTo: { id: string; name: string } | null;
+  lastMessage: AdminChatLastMessage | null;
+}
+
+export interface AdminChatConversationDetail {
+  conversation: {
+    id: string;
+    userId: string;
+    status: string;
+    assignedToId: string | null;
+    lastMessageAt: string;
+    userUnread: number;
+    adminUnread: number;
+    createdAt: string;
+    user: { id: string; name: string; email: string; role: { name: string } };
+    assignedTo: { id: string; name: string } | null;
+  };
+  messages: ChatMessageItem[];
+}

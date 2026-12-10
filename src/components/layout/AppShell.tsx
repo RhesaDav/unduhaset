@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { Sheet } from '@/components/ui/sheet';
 import { Skeleton, SkeletonCard } from '@/components/ui/skeleton';
+import { ChatWidget } from '@/components/chat/ChatWidget';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 import { appConfig } from '@/config/env';
@@ -69,30 +70,31 @@ export function AppShell() {
 
         <main className="flex-1 px-4 pb-24 pt-4 lg:px-6 lg:pb-10 lg:pt-6">
           <div className="mx-auto w-full max-w-7xl">
-            <PageTransition>
-              <Suspense
-                fallback={
-                  <div className="space-y-4" role="status" aria-label="Memuat halaman">
-                    <div className="space-y-3">
-                      <Skeleton className="h-3 w-24" />
-                      <Skeleton className="h-8 w-56" />
-                      <Skeleton className="h-4 w-72" />
-                    </div>
-                    <div className="grid gap-4 lg:grid-cols-3">
-                      <SkeletonCard className="lg:col-span-2" />
-                      <SkeletonCard />
-                    </div>
+            <Suspense
+              fallback={
+                <div className="space-y-4" role="status" aria-label="Memuat halaman">
+                  <div className="space-y-3">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-8 w-56" />
+                    <Skeleton className="h-4 w-72" />
                   </div>
-                }
-              >
+                  <div className="grid gap-4 lg:grid-cols-3">
+                    <SkeletonCard className="lg:col-span-2" />
+                    <SkeletonCard />
+                  </div>
+                </div>
+              }
+            >
+              <PageTransition>
                 <Outlet />
-              </Suspense>
-            </PageTransition>
+              </PageTransition>
+            </Suspense>
           </div>
         </main>
       </div>
 
       <MobileTabBar onOpenMenu={() => setMobileMenuOpen(true)} />
+      {!hasPermission('chat:manage') && <ChatWidget />}
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
 
       <Sheet

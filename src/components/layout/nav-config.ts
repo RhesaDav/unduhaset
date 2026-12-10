@@ -1,10 +1,12 @@
 import {
   BarChart3,
+  Bell,
   CircleDollarSign,
   Clock3,
   CreditCard,
   Download,
   Gift,
+  Headset,
   LayoutDashboard,
   ReceiptText,
   Settings2,
@@ -31,23 +33,107 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Ruang kerja',
     items: [
-      { label: 'Beranda', to: '/dashboard', icon: LayoutDashboard, keywords: 'home statistik aktivitas' },
-      { label: 'Unduh aset', to: '/download', icon: Download, permission: 'downloads:create', keywords: 'download aset generate' },
-      { label: 'Riwayat unduhan', to: '/history', icon: Clock3, permission: 'downloads:read', keywords: 'history order' },
-      { label: 'Dompet kredit', to: '/wallet', icon: Wallet, permission: 'wallet:read', keywords: 'saldo topup kredit' },
-      { label: 'Referral', to: '/referrals', icon: Gift, permission: 'referrals:read', keywords: 'ajak teman partner komisi' },
+      {
+        label: 'Beranda',
+        to: '/dashboard',
+        icon: LayoutDashboard,
+        keywords: 'home statistik aktivitas',
+      },
+      {
+        label: 'Unduh aset',
+        to: '/download',
+        icon: Download,
+        permission: 'downloads:create',
+        keywords: 'download aset generate',
+      },
+      {
+        label: 'Riwayat unduhan',
+        to: '/history',
+        icon: Clock3,
+        permission: 'downloads:read',
+        keywords: 'history order',
+      },
+      {
+        label: 'Dompet kredit',
+        to: '/wallet',
+        icon: Wallet,
+        permission: 'wallet:read',
+        keywords: 'saldo topup kredit',
+      },
+      {
+        label: 'Referral',
+        to: '/referrals',
+        icon: Gift,
+        permission: 'referrals:read',
+        keywords: 'ajak teman partner komisi',
+      },
+      {
+        label: 'Notifikasi',
+        to: '/notifications',
+        icon: Bell,
+        keywords: 'notif pemberitahuan inbox',
+      },
     ],
   },
   {
     label: 'Admin',
     items: [
-      { label: 'Produk', to: '/products', icon: CircleDollarSign, permission: 'products:manage', keywords: 'product harga katalog' },
-      { label: 'Pengaturan aplikasi', to: '/admin/config', icon: Settings2, permission: ['products:manage', 'referrals:manage', 'promos:manage', 'rewards:manage'], keywords: 'config pengaturan referral promo reward kredit' },
-      { label: 'Kelola saldo', to: '/admin/wallets', icon: CreditCard, permission: 'wallet:manage', keywords: 'saldo user topup admin' },
-      { label: 'Performa & pemasukan', to: '/analytics', icon: BarChart3, permission: ['wallet:manage', 'referrals:read'], keywords: 'performa pemasukan omzet revenue' },
-      { label: 'Riwayat top up', to: '/admin/topups', icon: ReceiptText, permission: 'wallet:manage', keywords: 'topup qris payment invoice' },
-      { label: 'Pengguna', to: '/users', icon: Users, permission: 'users:read', keywords: 'user akun' },
-      { label: 'Peran & akses', to: '/roles', icon: Shield, permission: 'roles:read', keywords: 'role permission akses' },
+      {
+        label: 'Produk',
+        to: '/products',
+        icon: CircleDollarSign,
+        permission: 'products:manage',
+        keywords: 'product harga katalog',
+      },
+      {
+        label: 'Pengaturan aplikasi',
+        to: '/admin/config',
+        icon: Settings2,
+        permission: ['products:manage', 'referrals:manage', 'promos:manage', 'rewards:manage'],
+        keywords: 'config pengaturan referral promo reward kredit',
+      },
+      {
+        label: 'Kelola saldo',
+        to: '/admin/wallets',
+        icon: CreditCard,
+        permission: 'wallet:manage',
+        keywords: 'saldo user topup admin',
+      },
+      {
+        label: 'Performa & pemasukan',
+        to: '/analytics',
+        icon: BarChart3,
+        permission: ['wallet:manage', 'referrals:read'],
+        keywords: 'performa pemasukan omzet revenue',
+      },
+      {
+        label: 'Riwayat top up',
+        to: '/admin/topups',
+        icon: ReceiptText,
+        permission: 'wallet:manage',
+        keywords: 'topup qris payment invoice',
+      },
+      {
+        label: 'Pengguna',
+        to: '/users',
+        icon: Users,
+        permission: 'users:read',
+        keywords: 'user akun',
+      },
+      {
+        label: 'Inbox bantuan',
+        to: '/admin/support',
+        icon: Headset,
+        permission: 'chat:manage',
+        keywords: 'chat customer service support bantuan inbox',
+      },
+      {
+        label: 'Peran & akses',
+        to: '/roles',
+        icon: Shield,
+        permission: 'roles:read',
+        keywords: 'role permission akses',
+      },
     ],
   },
 ];
@@ -66,17 +152,30 @@ export const ROUTE_TITLES: Record<string, { title: string; description: string }
   '/history': { title: 'Riwayat unduhan', description: 'Semua pesanan dan tautan unduhan Anda.' },
   '/wallet': { title: 'Dompet kredit', description: 'Saldo, top up, dan mutasi kredit Anda.' },
   '/referrals': { title: 'Referral', description: 'Bagikan kode dan dapatkan bonus kredit.' },
-  '/admin/config': { title: 'Pengaturan aplikasi', description: 'Kelola nilai kredit, referral, promo, dan hadiah harian.' },
+  '/notifications': {
+    title: 'Notifikasi',
+    description: 'Pemberitahuan aktivitas akun dan pesanan Anda.',
+  },
+  '/admin/support': {
+    title: 'Inbox bantuan',
+    description: 'Balas percakapan member dan merchant.',
+  },
+  '/admin/config': {
+    title: 'Pengaturan aplikasi',
+    description: 'Kelola nilai kredit, referral, promo, dan hadiah harian.',
+  },
   '/products': { title: 'Produk', description: 'Kelola katalog produk dan harga kredit.' },
-  '/settings/credits': { title: 'Nilai kredit', description: 'Tentukan nilai rupiah per kredit.' },  '/admin/wallets': { title: 'Kelola saldo', description: 'Sesuaikan saldo kredit pengguna.' },
-  '/admin/topups': { title: 'Riwayat top up', description: 'Monitoring tagihan QRIS lintas pengguna.' },
+  '/settings/credits': { title: 'Nilai kredit', description: 'Tentukan nilai rupiah per kredit.' },
+  '/admin/wallets': { title: 'Kelola saldo', description: 'Sesuaikan saldo kredit pengguna.' },
+  '/admin/topups': {
+    title: 'Riwayat top up',
+    description: 'Monitoring tagihan QRIS lintas pengguna.',
+  },
   '/users': { title: 'Pengguna', description: 'Kelola akun dan akses pengguna.' },
   '/roles': { title: 'Peran & akses', description: 'Atur peran dan izin granular.' },
 };
 
-export function filterNavByPermission(
-  hasPermission: (permission: string) => boolean,
-): NavGroup[] {
+export function filterNavByPermission(hasPermission: (permission: string) => boolean): NavGroup[] {
   return NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(

@@ -20,8 +20,9 @@ UPDATE "referral_program_settings"
 SET "newMemberBonusCredits" = "referralBonusCredits",
     "memberReferrerBonusCredits" = "referralBonusCredits";
 
+ALTER TABLE "referral_program_settings" DROP COLUMN "referralBonusCredits";
+
 ALTER TABLE "referral_program_settings"
-DROP COLUMN "referralBonusCredits",
 RENAME COLUMN "partnerCommissionPct" TO "merchantCommissionPct";
 
 ALTER TABLE "referral_program_settings"

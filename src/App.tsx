@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
+import { RealtimeProvider } from '@/components/realtime/RealtimeProvider';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
@@ -45,6 +46,12 @@ const AdminTopupsPage = lazy(() =>
 const ReferralPage = lazy(() =>
   import('@/pages/ReferralPage').then((module) => ({ default: module.ReferralPage })),
 );
+const NotificationsPage = lazy(() =>
+  import('@/pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })),
+);
+const AdminSupportPage = lazy(() =>
+  import('@/pages/AdminSupportPage').then((module) => ({ default: module.AdminSupportPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -58,120 +65,148 @@ const queryClient = new QueryClient({
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+      <RealtimeProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-          <Route
-            element={
-              <ProtectedRoute>
-                <AppShell />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/dashboard" element={<DashboardPage />} />
             <Route
-              path="/download"
               element={
-                <ProtectedRoute permission="downloads:create">
-                  <DownloadPage />
+                <ProtectedRoute>
+                  <AppShell />
                 </ProtectedRoute>
               }
-            />
-            <Route
-              path="/users"
-              element={
-                <ProtectedRoute permission="users:read">
-                  <UsersPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/roles"
-              element={
-                <ProtectedRoute permission="roles:read">
-                  <RolesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/history"
-              element={
-                <ProtectedRoute permission="downloads:read">
-                  <DownloadHistoryPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/wallet"
-              element={
-                <ProtectedRoute permission="wallet:read">
-                  <WalletPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/referrals"
-              element={
-                <ProtectedRoute permission="referrals:read">
-                  <ReferralPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/config"
-              element={
-                <ProtectedRoute
-                  permission={['products:manage', 'referrals:manage', 'promos:manage', 'rewards:manage']}
-                >
-                  <AdminConfigPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/products"
-              element={
-                <ProtectedRoute permission="products:manage">
-                  <ProductManagementPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/pricing" element={<Navigate to="/products" replace />} />
-            <Route path="/settings/credits" element={<Navigate to="/admin/config?tab=credits" replace />} />
-            <Route path="/admin/referrals" element={<Navigate to="/admin/config?tab=referral" replace />} />
-            <Route path="/admin/promos" element={<Navigate to="/admin/config?tab=promos" replace />} />
-            <Route path="/admin/rewards" element={<Navigate to="/admin/config?tab=rewards" replace />} />
-            <Route
-              path="/admin/wallets"
-              element={
-                <ProtectedRoute permission="wallet:manage">
-                  <AdminWalletsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/admin/topups"
-              element={
-                <ProtectedRoute permission="wallet:manage">
-                  <AdminTopupsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/analytics"
-              element={
-                <ProtectedRoute permission={['wallet:manage', 'referrals:read']}>
-                  <AnalyticsPage />
-                </ProtectedRoute>
-              }
-            />
-          </Route>
+            >
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route
+                path="/download"
+                element={
+                  <ProtectedRoute permission="downloads:create">
+                    <DownloadPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/users"
+                element={
+                  <ProtectedRoute permission="users:read">
+                    <UsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/roles"
+                element={
+                  <ProtectedRoute permission="roles:read">
+                    <RolesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/history"
+                element={
+                  <ProtectedRoute permission="downloads:read">
+                    <DownloadHistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wallet"
+                element={
+                  <ProtectedRoute permission="wallet:read">
+                    <WalletPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/referrals"
+                element={
+                  <ProtectedRoute permission="referrals:read">
+                    <ReferralPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route
+                path="/admin/config"
+                element={
+                  <ProtectedRoute
+                    permission={[
+                      'products:manage',
+                      'referrals:manage',
+                      'promos:manage',
+                      'rewards:manage',
+                    ]}
+                  >
+                    <AdminConfigPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/products"
+                element={
+                  <ProtectedRoute permission="products:manage">
+                    <ProductManagementPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/pricing" element={<Navigate to="/products" replace />} />
+              <Route
+                path="/settings/credits"
+                element={<Navigate to="/admin/config?tab=credits" replace />}
+              />
+              <Route
+                path="/admin/referrals"
+                element={<Navigate to="/admin/config?tab=referral" replace />}
+              />
+              <Route
+                path="/admin/promos"
+                element={<Navigate to="/admin/config?tab=promos" replace />}
+              />
+              <Route
+                path="/admin/rewards"
+                element={<Navigate to="/admin/config?tab=rewards" replace />}
+              />
+              <Route
+                path="/admin/wallets"
+                element={
+                  <ProtectedRoute permission="wallet:manage">
+                    <AdminWalletsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/topups"
+                element={
+                  <ProtectedRoute permission="wallet:manage">
+                    <AdminTopupsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <ProtectedRoute permission={['wallet:manage', 'referrals:read']}>
+                    <AnalyticsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/support"
+                element={
+                  <ProtectedRoute permission="chat:manage">
+                    <AdminSupportPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Route>
 
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
-      </BrowserRouter>
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </RealtimeProvider>
     </QueryClientProvider>
   );
 }

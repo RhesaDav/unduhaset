@@ -10,18 +10,14 @@ export const springSoft: Transition = {
 };
 
 export const pageVariants: Variants = {
-  initial: { opacity: 0, y: 10, scale: 0.995 },
+  // Enter-only transition. No transform/scale here: scaling the whole route
+  // creates a new containing block and forces extra repaints on top of the
+  // backdrop-filter / fixed backgrounds, which showed up as flicker.
+  initial: { opacity: 0, y: 8 },
   animate: {
     opacity: 1,
     y: 0,
-    scale: 1,
-    transition: { duration: 0.32, ease: EASE },
-  },
-  exit: {
-    opacity: 0,
-    y: -6,
-    scale: 0.997,
-    transition: { duration: 0.16, ease: EASE },
+    transition: { duration: 0.24, ease: EASE },
   },
 };
 

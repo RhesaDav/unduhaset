@@ -23,6 +23,7 @@ const PERMISSIONS = [
   { name: 'referrals:manage', description: 'Mengatur bonus referral dan komisi partner.' },
   { name: 'promos:manage', description: 'Mengelola kode promo untuk top up.' },
   { name: 'rewards:manage', description: 'Mengatur hadiah harian pengguna.' },
+  { name: 'chat:manage', description: 'Menangani percakapan customer service.' },
 ];
 
 const OBSOLETE_PERMISSIONS = ['pricing:manage'];
