@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@server/lib/prisma';
+import { getCreditSetting } from '@server/modules/credit-settings/credit-settings.service';
 import { AppError } from '@server/utils/AppError';
 import type { CategoryInput, ProductInput, ProductQueryInput } from './products.schema';
 
@@ -63,6 +64,33 @@ export async function listProducts(query: ProductQueryInput) {
       total,
       totalPages: Math.max(1, Math.ceil(total / limit)),
     },
+  };
+}
+
+/**
+ * Public price list for the landing page. Only exposes active products and
+ * never any admin-only fields; includes the current rupiah-per-credit rate so
+ * visitors can see an approximate price in rupiah.
+ */
+export async function listPublicProducts() {
+  const [products, creditSetting] = await Promise.all([
+    prisma.product.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        providerId: true,
+        priceCredits: true,
+        category: { select: { id: true, name: true } },
+      },
+      orderBy: [{ category: { name: 'asc' } }, { name: 'asc' }],
+    }),
+    getCreditSetting(),
+  ]);
+
+  return {
+    products,
+    rupiahPerCredit: creditSetting.rupiahPerCredit,
   };
 }
 

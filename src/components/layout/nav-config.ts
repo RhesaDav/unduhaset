@@ -11,6 +11,7 @@ import {
   ReceiptText,
   Settings2,
   Shield,
+  TicketPercent,
   Users,
   Wallet,
   type LucideIcon,
@@ -86,11 +87,18 @@ export const NAV_GROUPS: NavGroup[] = [
         keywords: 'product harga katalog',
       },
       {
+        label: 'Kode promo',
+        to: '/admin/promos',
+        icon: TicketPercent,
+        permission: 'promos:manage',
+        keywords: 'promo voucher kode diskon gratis',
+      },
+      {
         label: 'Pengaturan aplikasi',
         to: '/admin/config',
         icon: Settings2,
-        permission: ['products:manage', 'referrals:manage', 'promos:manage', 'rewards:manage'],
-        keywords: 'config pengaturan referral promo reward kredit',
+        permission: ['products:manage', 'referrals:manage', 'rewards:manage'],
+        keywords: 'config pengaturan referral reward kredit',
       },
       {
         label: 'Kelola saldo',
@@ -162,7 +170,11 @@ export const ROUTE_TITLES: Record<string, { title: string; description: string }
   },
   '/admin/config': {
     title: 'Pengaturan aplikasi',
-    description: 'Kelola nilai kredit, referral, promo, dan hadiah harian.',
+    description: 'Kelola nilai kredit, referral, dan hadiah harian.',
+  },
+  '/admin/promos': {
+    title: 'Kode promo',
+    description: 'Kelola promo top up dan promo unduhan produk.',
   },
   '/products': { title: 'Produk', description: 'Kelola katalog produk dan harga kredit.' },
   '/settings/credits': { title: 'Nilai kredit', description: 'Tentukan nilai rupiah per kredit.' },

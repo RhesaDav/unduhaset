@@ -61,6 +61,11 @@ export interface DownloadOption {
   description: string;
   productName: string;
   priceCredits: number | null;
+  originalPriceCredits: number | null;
+  discountCredits: number;
+  promoCode: string | null;
+  promoType: PromoType | null;
+  promoRemainingUses: number | null;
   priceRupiah: number | null;
   rupiahPerCredit: number | null;
   canOrder: boolean;
@@ -192,7 +197,29 @@ export interface TopupTransaction {
   createdAt: string;
 }
 
-export type PromoType = 'BONUS_CREDITS' | 'PERCENT';
+export type PromoType =
+  'BONUS_CREDITS' | 'PERCENT' | 'FIRST_TOPUP_BONUS' | 'PRODUCT_FREE' | 'PRODUCT_PERCENT';
+
+export interface PublicProduct {
+  id: string;
+  name: string;
+  providerId: string;
+  priceCredits: number;
+  category: { id: string; name: string } | null;
+}
+
+export interface PublicProductList {
+  products: PublicProduct[];
+  rupiahPerCredit: number | null;
+}
+
+export interface PromoProductOption {
+  id: string;
+  name: string;
+  providerId: string;
+  priceCredits: number;
+  isActive: boolean;
+}
 
 export interface PromoCode {
   id: string;
@@ -200,6 +227,8 @@ export interface PromoCode {
   description: string | null;
   type: PromoType;
   value: number;
+  productId: string | null;
+  product?: { id: string; name: string; providerId: string } | null;
   maxUses: number | null;
   maxUsesPerUser: number;
   startsAt: string | null;
@@ -208,6 +237,7 @@ export interface PromoCode {
   createdAt: string;
   updatedAt: string;
   _count?: { redemptions: number };
+  pendingUses?: number;
 }
 
 export interface PromoPreview {
@@ -219,6 +249,32 @@ export interface PromoPreview {
   bonusCredits: number;
   maxUsesPerUser: number;
   expiresAt: string | null;
+}
+
+export interface ClaimedDownloadPromo {
+  id: string;
+  code: string;
+  description: string | null;
+  type: PromoType;
+  value: number;
+  expiresAt: string | null;
+  claimedAt: string;
+  remainingUses: number;
+  product: {
+    id: string;
+    name: string;
+    providerId: string;
+    priceCredits: number;
+  };
+}
+
+export interface ClaimedDownloadPromoList {
+  promos: ClaimedDownloadPromo[];
+}
+
+export interface ClaimDownloadPromoResult {
+  alreadyClaimed: boolean;
+  promo: ClaimedDownloadPromo;
 }
 
 export interface DailyRewardStatus {

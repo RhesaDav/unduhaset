@@ -30,6 +30,7 @@ model User {
   walletTransactions               WalletTransaction[]
   topupTransactions                TopupTransaction[]
   promoRedemptions                 PromoRedemption[]
+  promoClaims                      PromoClaim[]
   dailyClaims                      DailyClaim[]
   notifications                    Notification[]
   chatConversations                ChatConversation[]
@@ -137,15 +138,16 @@ model Category {
 }
 
 model Product {
-  id           String    @id @default(cuid())
+  id           String      @id @default(cuid())
   name         String
-  providerId   String    @unique
+  providerId   String      @unique
   categoryId   String?
-  category     Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  category     Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   priceCredits Int
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  promoCodes   PromoCode[]
 
   @@index([categoryId])
   @@map("products")
@@ -259,6 +261,8 @@ model DownloadOrder {
   priceCredits      Int
   priceRupiah       Int?
   rupiahPerCredit   Int?
+  discountCredits   Int                  @default(0)
+  promoCodeId       String?
   isDuplicated      Boolean              @default(false)
   status            String               @default("submitting")
   providerStatus    Int?
@@ -269,11 +273,14 @@ model DownloadOrder {
   user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
   quote             DownloadQuote?       @relation(fields: [quoteId], references: [id], onDelete: SetNull)
   quoteOption       DownloadQuoteOption? @relation(fields: [quoteOptionId], references: [id], onDelete: SetNull)
+  promoCode         PromoCode?           @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  promoRedemption   PromoRedemption?
   transactions      WalletTransaction[]
   referralReward    ReferralReward?
   partnerCommission PartnerCommission?
 
   @@index([userId, createdAt])
+  @@index([promoCodeId])
   @@map("download_orders")
 }
 
@@ -311,6 +318,9 @@ model PartnerCommission {
 enum PromoType {
   BONUS_CREDITS
   PERCENT
+  FIRST_TOPUP_BONUS
+  PRODUCT_FREE
+  PRODUCT_PERCENT
 }
 
 model PromoCode {
@@ -319,6 +329,7 @@ model PromoCode {
   description       String?
   type              PromoType          @default(BONUS_CREDITS)
   value             Int
+  productId         String?
   maxUses           Int?
   maxUsesPerUser    Int                @default(1)
   startsAt          DateTime?
@@ -326,26 +337,45 @@ model PromoCode {
   isActive          Boolean            @default(true)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
+  product           Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
   topupTransactions TopupTransaction[]
   redemptions       PromoRedemption[]
+  claims            PromoClaim[]
+  downloadOrders    DownloadOrder[]
 
+  @@index([productId])
   @@map("promo_codes")
 }
 
 model PromoRedemption {
-  id                 String           @id @default(cuid())
+  id                 String            @id @default(cuid())
   promoCodeId        String
   userId             String
-  topupTransactionId String           @unique
-  discountAmount     Int              @default(0)
-  bonusCredits       Int              @default(0)
-  createdAt          DateTime         @default(now())
-  promoCode          PromoCode        @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
-  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  topupTransaction   TopupTransaction @relation(fields: [topupTransactionId], references: [id], onDelete: Cascade)
+  topupTransactionId String?           @unique
+  downloadOrderId    String?           @unique
+  discountAmount     Int               @default(0)
+  bonusCredits       Int               @default(0)
+  createdAt          DateTime          @default(now())
+  promoCode          PromoCode         @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topupTransaction   TopupTransaction? @relation(fields: [topupTransactionId], references: [id], onDelete: Cascade)
+  downloadOrder      DownloadOrder?    @relation(fields: [downloadOrderId], references: [id], onDelete: Cascade)
 
   @@index([promoCodeId, userId])
   @@map("promo_redemptions")
+}
+
+model PromoClaim {
+  id          String    @id @default(cuid())
+  promoCodeId String
+  userId      String
+  createdAt   DateTime  @default(now())
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([promoCodeId, userId])
+  @@index([userId])
+  @@map("promo_claims")
 }
 
 model DailyRewardSetting {

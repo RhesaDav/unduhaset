@@ -325,6 +325,14 @@
     animation: modal-out 0.16s var(--ease-standard) forwards;
   }
 
+  .palette-anim {
+    animation: palette-in 0.2s var(--ease-emphasized);
+  }
+
+  .palette-anim[data-state="closed"] {
+    animation: palette-out 0.14s var(--ease-standard) forwards;
+  }
+
   .sheet-anim {
     animation: sheet-in 0.28s var(--ease-emphasized);
   }
@@ -358,25 +366,55 @@
   }
 }
 
+/* Animate the individual `translate`/`scale` properties (not `transform`) so
+   they do not compound with Tailwind's `-translate-x-1/2 -translate-y-1/2`. */
 @keyframes modal-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -47%) scale(0.97);
+    translate: -50% -47%;
+    scale: 0.97;
   }
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    translate: -50% -50%;
+    scale: 1;
   }
 }
 
 @keyframes modal-out {
   from {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    translate: -50% -50%;
+    scale: 1;
   }
   to {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.97);
+    translate: -50% -48%;
+    scale: 0.97;
+  }
+}
+
+/* Command palette is horizontally centered but top-aligned, so it only needs
+   an opacity/scale entrance; its `translate` stays untouched. */
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes palette-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.98;
   }
 }
 

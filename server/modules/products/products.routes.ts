@@ -9,6 +9,7 @@ import {
   deleteCategory,
   listCategories,
   listProducts,
+  listPublicProducts,
   updateCategory,
   updateProduct,
 } from './products.service';
@@ -22,6 +23,11 @@ import {
 } from './products.schema';
 
 const router = Router();
+
+router.get('/public', async (_req, res) => {
+  sendSuccess(res, await listPublicProducts(), 'Public product price list retrieved');
+});
+
 router.use(authenticate, requirePermission('products:manage'));
 
 router.get('/categories', async (_req, res) => {

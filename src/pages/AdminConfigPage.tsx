@@ -1,8 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
-import { CalendarCheck, Coins, Handshake, TicketPercent, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, Coins, Handshake, type LucideIcon } from 'lucide-react';
 import { CreditSettingSection } from '@/components/settings/CreditSettingSection';
 import { DailyRewardSection } from '@/components/settings/DailyRewardSection';
-import { PromoCodesSection } from '@/components/settings/PromoCodesSection';
 import { ReferralSettingSection } from '@/components/settings/ReferralSettingSection';
 import { PageHeader } from '@/components/ui/page-header';
 import { cn } from '@/lib/utils';
@@ -32,13 +31,6 @@ const CONFIG_TABS: ConfigTab[] = [
     permission: 'referrals:manage',
   },
   {
-    id: 'promos',
-    label: 'Kode promo',
-    description: 'Diskon dan bonus kredit untuk top up.',
-    icon: TicketPercent,
-    permission: 'promos:manage',
-  },
-  {
     id: 'rewards',
     label: 'Hadiah harian',
     description: 'Reward check-in harian pengguna.',
@@ -60,7 +52,7 @@ export function AdminConfigPage() {
       <PageHeader
         eyebrow="Admin"
         title="Pengaturan aplikasi"
-        description="Kelola nilai kredit, program referral, kode promo, dan hadiah harian dari satu tempat."
+        description="Kelola nilai kredit, program referral, dan hadiah harian dari satu tempat."
       />
 
       <div className="flex flex-wrap gap-2">
@@ -90,7 +82,6 @@ export function AdminConfigPage() {
 
       {activeTab.id === 'credits' && <CreditSettingSection />}
       {activeTab.id === 'referral' && <ReferralSettingSection />}
-      {activeTab.id === 'promos' && <PromoCodesSection />}
       {activeTab.id === 'rewards' && <DailyRewardSection />}
     </div>
   );

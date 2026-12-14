@@ -13,6 +13,9 @@ function createFakeTransaction(initialBalance: number) {
   const transactions: RefundRecord[] = [];
 
   const tx = {
+    promoRedemption: {
+      deleteMany: async () => ({ count: 0 }),
+    },
     walletTransaction: {
       findUnique: async ({ where }: { where: { userId_downloadOrderId_type: RefundRecord } }) => {
         const key = where.userId_downloadOrderId_type;
