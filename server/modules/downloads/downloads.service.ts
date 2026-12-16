@@ -1,4 +1,4 @@
-import { Prisma, type Notification } from '@prisma/client';
+import { Prisma, type Notification, type PromoType } from '@prisma/client';
 import { prisma } from '@server/lib/prisma';
 import {
   createProviderOrder,
@@ -14,6 +14,10 @@ import {
   notifySafely,
   publishNotifications,
 } from '@server/modules/notifications/notifications.service';
+import {
+  getClaimedDownloadPromosForProducts,
+  resolveDownloadDiscount,
+} from '@server/modules/promos/promos.service';
 import { classifyProviderTask } from './providerOrderStatus';
 import type { CreateOrderInput, CreateQuoteInput, OrderQueryInput } from './downloads.schema';
 
@@ -48,6 +52,94 @@ function hideProviderCost<T extends { providerCharge: unknown }>(order: T) {
   return customerOrder;
 }
 
+async function loadProductsForOptions(
+  source: string,
+  options: Array<{ productId: string; stable: boolean }>,
+) {
+  const candidateIds = options.flatMap((option) =>
+    option.stable ? [option.productId, `${source}:stable`] : [option.productId, source],
+  );
+  return prisma.product.findMany({
+    where: { providerId: { in: [...new Set(candidateIds)] } },
+  });
+}
+
+function buildProductResolver<T extends { providerId: string }>(products: T[], source: string) {
+  const byProviderId = new Map(products.map((product) => [product.providerId, product]));
+  return (option: { productId: string; stable: boolean }) => {
+    const candidates = option.stable
+      ? [option.productId, `${source}:stable`]
+      : [option.productId, source];
+    for (const candidate of candidates) {
+      const product = byProviderId.get(candidate);
+      if (product) return product;
+    }
+    return null;
+  };
+}
+
+type QuoteWithOptions = Prisma.DownloadQuoteGetPayload<{ include: { options: true } }>;
+
+interface AppliedDownloadPromo {
+  productId: string;
+  code: string;
+  type: PromoType;
+  value: number;
+  remainingUses: number;
+}
+
+/**
+ * Shape a persisted quote for the API. Discounts come from promos the member
+ * already claimed on their account, so no code is needed at checkout.
+ */
+function serializeQuote(
+  quote: QuoteWithOptions,
+  resolveProduct: (option: { productId: string; stable: boolean }) => { id: string } | null,
+  appliedPromos: Map<string, AppliedDownloadPromo> = new Map(),
+) {
+  return {
+    id: quote.id,
+    url: quote.url,
+    source: quote.source,
+    title: quote.title,
+    thumbnail: quote.thumbnail,
+    expiresAt: quote.expiresAt,
+    options: quote.options.map((option) => {
+      const product = resolveProduct({ productId: option.productId, stable: option.stable });
+      const baseCredits = option.priceCredits;
+      const promoForOption = product?.id ? (appliedPromos.get(product.id) ?? null) : null;
+
+      let discountCredits = 0;
+      if (promoForOption && baseCredits !== null) {
+        discountCredits = resolveDownloadDiscount(promoForOption, baseCredits);
+      }
+      const finalCredits = baseCredits === null ? null : Math.max(0, baseCredits - discountCredits);
+      const finalRupiah =
+        finalCredits !== null && option.rupiahPerCredit !== null
+          ? finalCredits * option.rupiahPerCredit
+          : null;
+
+      return {
+        id: option.id,
+        productId: option.productId,
+        source: option.source,
+        description: option.description,
+        productName: option.productName ?? option.description,
+        priceCredits: finalCredits,
+        originalPriceCredits: baseCredits,
+        discountCredits,
+        promoCode: promoForOption?.code ?? null,
+        promoType: promoForOption?.type ?? null,
+        promoRemainingUses: promoForOption?.remainingUses ?? null,
+        priceRupiah: finalRupiah,
+        rupiahPerCredit: option.rupiahPerCredit,
+        canOrder: finalCredits !== null && option.rupiahPerCredit !== null,
+        selected: option.selected,
+      };
+    }),
+  };
+}
+
 export async function createQuote(userId: string, input: CreateQuoteInput) {
   const source = getDownloadSource(input.url);
   const info = await getStockInfo(input.url);
@@ -57,23 +149,16 @@ export async function createQuote(userId: string, input: CreateQuoteInput) {
   const uniqueOptions = [
     ...new Map(info.options.map((option) => [option.productId, option])).values(),
   ];
-  const candidateIds = uniqueOptions.flatMap((option) =>
-    option.stable ? [option.productId, `${source}:stable`] : [option.productId, source],
+  const resolveProduct = buildProductResolver(
+    await loadProductsForOptions(
+      source,
+      uniqueOptions.map((option) => ({
+        productId: option.productId,
+        stable: option.stable ?? false,
+      })),
+    ),
+    source,
   );
-  const products = await prisma.product.findMany({
-    where: { providerId: { in: [...new Set(candidateIds)] } },
-  });
-  const productByProviderId = new Map(products.map((product) => [product.providerId, product]));
-  const resolveProduct = (option: (typeof uniqueOptions)[number]) => {
-    const candidates = option.stable
-      ? [option.productId, `${source}:stable`]
-      : [option.productId, source];
-    for (const candidate of candidates) {
-      const product = productByProviderId.get(candidate);
-      if (product) return product;
-    }
-    return null;
-  };
   const creditSetting = await prisma.creditSetting.findUnique({ where: { id: 'default' } });
   const rupiahPerCredit = creditSetting?.rupiahPerCredit ?? null;
 
@@ -87,7 +172,10 @@ export async function createQuote(userId: string, input: CreateQuoteInput) {
       expiresAt: new Date(Date.now() + QUOTE_LIFETIME_MS),
       options: {
         create: uniqueOptions.map((option) => {
-          const product = resolveProduct(option);
+          const product = resolveProduct({
+            productId: option.productId,
+            stable: option.stable ?? false,
+          });
           const providerCharge = Number(option.chargePrice);
           const priceCredits = product?.isActive ? product.priceCredits : null;
           const priceRupiah =
@@ -113,26 +201,24 @@ export async function createQuote(userId: string, input: CreateQuoteInput) {
     include: { options: true },
   });
 
-  return {
-    id: quote.id,
-    url: quote.url,
-    source: quote.source,
-    title: quote.title,
-    thumbnail: quote.thumbnail,
-    expiresAt: quote.expiresAt,
-    options: quote.options.map((option) => ({
-      id: option.id,
-      productId: option.productId,
-      source: option.source,
-      description: option.description,
-      productName: option.productName ?? option.description,
-      priceCredits: option.priceCredits,
-      priceRupiah: option.priceRupiah,
-      rupiahPerCredit: option.rupiahPerCredit,
-      canOrder: option.priceCredits !== null && option.rupiahPerCredit !== null,
-      selected: option.selected,
-    })),
-  };
+  const claimed = await getClaimedDownloadPromosForProducts(
+    userId,
+    quote.options
+      .map((option) => resolveProduct({ productId: option.productId, stable: option.stable })?.id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  const appliedPromos = new Map<string, AppliedDownloadPromo>();
+  for (const [productId, entry] of claimed) {
+    appliedPromos.set(productId, {
+      productId,
+      code: entry.promo.code,
+      type: entry.promo.type,
+      value: entry.promo.value,
+      remainingUses: entry.remainingUses,
+    });
+  }
+
+  return serializeQuote(quote, resolveProduct, appliedPromos);
 }
 
 export async function refundOrderInTransaction(
@@ -148,6 +234,11 @@ export async function refundOrderInTransaction(
     },
   });
   if (existingRefund) return false;
+
+  // A refunded download should not consume promo quota.
+  await tx.promoRedemption.deleteMany({ where: { downloadOrderId: orderId } });
+
+  if (amount <= 0) return true;
 
   const wallet = await tx.wallet.update({
     where: { userId },
@@ -229,10 +320,18 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
   }
 
   const order = await prisma.$transaction(async (tx) => {
+    const basePrice = quoteOption.priceCredits!;
+    const claimed = await getClaimedDownloadPromosForProducts(userId, [product.id], tx);
+    const applied = claimed.get(product.id) ?? null;
+    const discountCredits = applied ? resolveDownloadDiscount(applied.promo, basePrice) : 0;
+    const chargedCredits = Math.max(0, basePrice - discountCredits);
+
     const wallet = await tx.wallet.findUnique({ where: { userId } });
-    if (!wallet) throw new AppError('Wallet not found. Run database migrations and seed.', 404);
-    if (wallet.balance < quoteOption.priceCredits!) {
-      throw new AppError('Not enough credits in your wallet.', 402);
+    if (chargedCredits > 0) {
+      if (!wallet) throw new AppError('Wallet not found. Run database migrations and seed.', 404);
+      if (wallet.balance < chargedCredits) {
+        throw new AppError('Not enough credits in your wallet.', 402);
+      }
     }
 
     const created = await tx.downloadOrder.create({
@@ -248,27 +347,43 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
         productId: quoteOption.productId,
         optionDescription: quoteOption.description,
         providerCharge: quoteOption.providerCharge,
-        priceCredits: quoteOption.priceCredits!,
-        priceRupiah: quoteOption.priceRupiah,
+        priceCredits: chargedCredits,
+        discountCredits,
+        promoCodeId: discountCredits > 0 ? (applied?.promo.id ?? null) : null,
+        priceRupiah: chargedCredits * (quoteOption.rupiahPerCredit ?? 0),
         rupiahPerCredit: quoteOption.rupiahPerCredit,
       },
     });
-    const debit = await tx.wallet.updateMany({
-      where: { userId, balance: { gte: quoteOption.priceCredits! } },
-      data: { balance: { decrement: quoteOption.priceCredits! } },
-    });
-    if (debit.count !== 1) throw new AppError('Not enough credits in your wallet.', 402);
-    const updatedWallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
-    await tx.walletTransaction.create({
-      data: {
-        userId,
-        downloadOrderId: created.id,
-        type: 'download',
-        amount: -quoteOption.priceCredits!,
-        balanceAfter: updatedWallet.balance,
-        note: `Unduhan ${quote.source}: ${quote.title}`,
-      },
-    });
+
+    if (applied && discountCredits > 0) {
+      await tx.promoRedemption.create({
+        data: {
+          promoCodeId: applied.promo.id,
+          userId,
+          downloadOrderId: created.id,
+          discountAmount: discountCredits,
+        },
+      });
+    }
+
+    if (chargedCredits > 0) {
+      const debit = await tx.wallet.updateMany({
+        where: { userId, balance: { gte: chargedCredits } },
+        data: { balance: { decrement: chargedCredits } },
+      });
+      if (debit.count !== 1) throw new AppError('Not enough credits in your wallet.', 402);
+      const updatedWallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
+      await tx.walletTransaction.create({
+        data: {
+          userId,
+          downloadOrderId: created.id,
+          type: 'download',
+          amount: -chargedCredits,
+          balanceAfter: updatedWallet.balance,
+          note: `Unduhan ${quote.source}: ${quote.title}`,
+        },
+      });
+    }
     return created;
   });
 
@@ -309,7 +424,11 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       userId,
       type: 'download.refunded',
       title: 'Kredit dikembalikan',
-      body: `Unduhan "${quote.title}" gagal. ${order.priceCredits} kredit telah dikembalikan ke dompet Anda.`,
+      body: `Unduhan "${quote.title}" gagal. ${
+        order.priceCredits > 0
+          ? `${order.priceCredits} kredit telah dikembalikan ke dompet Anda.`
+          : 'Promo tidak terpakai dan bisa digunakan lagi.'
+      }`,
       data: { orderId: order.id, credits: order.priceCredits },
     });
     throw new AppError('The download provider rejected this order. Credits were returned.', 502);
@@ -335,7 +454,11 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
       userId,
       type: 'download.refunded',
       title: 'Unduhan duplikat',
-      body: `Aset "${quote.title}" sudah pernah diproses. ${order.priceCredits} kredit telah dikembalikan.`,
+      body: `Aset "${quote.title}" sudah pernah diproses. ${
+        order.priceCredits > 0
+          ? `${order.priceCredits} kredit telah dikembalikan.`
+          : 'Promo tidak terpakai.'
+      }`,
       data: { orderId: order.id, credits: order.priceCredits },
     });
   }
@@ -400,7 +523,11 @@ export async function refreshOrder(userId: string, id: string) {
               userId,
               type: 'download.refunded',
               title: 'Kredit dikembalikan',
-              body: `Unduhan "${current.title}" gagal. ${order.priceCredits} kredit telah dikembalikan ke dompet Anda.`,
+              body: `Unduhan "${current.title}" gagal. ${
+                order.priceCredits > 0
+                  ? `${order.priceCredits} kredit telah dikembalikan ke dompet Anda.`
+                  : 'Promo tidak terpakai dan bisa digunakan lagi.'
+              }`,
               data: { orderId: id, credits: order.priceCredits },
             }),
           );

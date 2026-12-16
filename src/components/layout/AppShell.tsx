@@ -15,7 +15,7 @@ import { CommandPalette } from './CommandPalette';
 import { PageTransition } from './PageTransition';
 import { filterNavByPermission } from './nav-config';
 
-const PINNED_KEY = 'unduhstok-rail-pinned';
+const PINNED_KEY = 'unduhaset-rail-pinned';
 
 export function AppShell() {
   const [pinned, setPinned] = useState<boolean>(() => {

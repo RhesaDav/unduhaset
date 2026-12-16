@@ -1,14 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  ArrowDownToLine,
-  Clock3,
-  Link2,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowDownToLine, Clock3, Link2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BalanceCard } from '@/components/wallet/BalanceCard';
+import { DownloadPromoSummary } from '@/components/promos/DownloadPromoSummary';
+import { PublicProductPriceList } from '@/components/products/PublicProductPriceList';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -77,6 +74,7 @@ export function DownloadPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['wallet'] }),
         queryClient.invalidateQueries({ queryKey: ['download-history'] }),
+        queryClient.invalidateQueries({ queryKey: ['download-promos'] }),
         queryClient.invalidateQueries({ queryKey: ['overview-stats'] }),
       ]);
     },
@@ -110,6 +108,11 @@ export function DownloadPage() {
   const selectedOption = quote?.options.find((option) => option.id === selectedOptionId);
   const canOrder = Boolean(selectedOption?.canOrder && selectedOption.priceCredits !== null);
   const balance = walletQuery.data?.balance;
+  const requiredCredits = selectedOption?.priceCredits ?? null;
+  const insufficientBalance =
+    requiredCredits !== null &&
+    requiredCredits > 0 &&
+    (balance === undefined || balance < requiredCredits);
 
   return (
     <div className="space-y-6">
@@ -157,7 +160,10 @@ export function DownloadPage() {
               </p>
 
               <form onSubmit={handleCheck} className="mt-6">
-                <label htmlFor="asset-url" className="mb-2 block text-sm font-medium text-foreground">
+                <label
+                  htmlFor="asset-url"
+                  className="mb-2 block text-sm font-medium text-foreground"
+                >
                   Tautan aset
                 </label>
                 <div className="flex flex-col gap-2 rounded-xl border border-border bg-background/70 p-2 transition focus-within:border-primary/60 focus-within:ring-4 focus-within:ring-primary/10 sm:flex-row sm:items-center">
@@ -209,6 +215,16 @@ export function DownloadPage() {
                 )}
               </form>
 
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">Ingin cek harga dulu?</span>
+                <PublicProductPriceList
+                  triggerLabel="Buka daftar harga"
+                  triggerClassName="h-auto border-0 bg-transparent px-1.5 py-1 text-xs font-semibold text-primary shadow-none hover:bg-primary/5 hover:text-primary"
+                  modalTitle="Harga produk unduhan"
+                  modalDescription="Lihat estimasi harga katalog. Harga final dikonfirmasi setelah tautan aset diperiksa."
+                />
+              </div>
+
               {quote && (
                 <motion.div
                   initial={reduceMotion ? false : { opacity: 0, y: 8 }}
@@ -228,7 +244,9 @@ export function DownloadPage() {
                       <Badge variant="secondary" className="capitalize">
                         {quote.source}
                       </Badge>
-                      <h3 className="mt-2 text-base font-semibold text-foreground">{quote.title}</h3>
+                      <h3 className="mt-2 text-base font-semibold text-foreground">
+                        {quote.title}
+                      </h3>
                       <a
                         href={quote.url}
                         target="_blank"
@@ -277,12 +295,35 @@ export function DownloadPage() {
                               </span>
                             ) : (
                               <>
+                                {option.discountCredits > 0 && (
+                                  <span
+                                    className="mb-1 inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[0.65rem] font-semibold text-success-text"
+                                    title={`Kode promo ${option.promoCode} diterapkan.`}
+                                  >
+                                    Promo · {option.promoCode}
+                                  </span>
+                                )}
+                                {option.promoCode && option.promoRemainingUses !== null && (
+                                  <span className="mb-1 block text-[0.65rem] font-medium text-muted-foreground">
+                                    Sisa {option.promoRemainingUses}x untuk akun Anda
+                                  </span>
+                                )}
                                 <span className="block text-sm font-bold text-foreground">
-                                  {option.priceCredits.toLocaleString('id-ID')} kredit
+                                  {option.priceCredits === 0
+                                    ? 'Gratis'
+                                    : `${option.priceCredits.toLocaleString('id-ID')} kredit`}
                                 </span>
+                                {option.discountCredits > 0 &&
+                                  option.originalPriceCredits !== null && (
+                                    <span className="block text-xs text-muted-foreground line-through">
+                                      {option.originalPriceCredits.toLocaleString('id-ID')} kredit
+                                    </span>
+                                  )}
                                 {option.priceRupiah !== null ? (
                                   <span className="text-xs text-muted-foreground">
-                                    {formatRupiah(option.priceRupiah)}
+                                    {option.priceRupiah === 0
+                                      ? 'Potongan promo'
+                                      : formatRupiah(option.priceRupiah)}
                                   </span>
                                 ) : (
                                   <span className="text-xs text-warning-text">
@@ -303,27 +344,22 @@ export function DownloadPage() {
                       <strong className="text-foreground">
                         {balance?.toLocaleString('id-ID') ?? '—'} kredit
                       </strong>
-                      {selectedOption?.priceCredits != null &&
-                        balance !== undefined &&
-                        balance < selectedOption.priceCredits && (
-                          <p className="mt-1 text-xs text-error-text">Saldo tidak mencukupi.</p>
-                        )}
+                      {insufficientBalance && (
+                        <p className="mt-1 text-xs text-error-text">Saldo tidak mencukupi.</p>
+                      )}
                     </div>
                     <Button
-                      disabled={
-                        !canOrder ||
-                        orderMutation.isPending ||
-                        balance === undefined ||
-                        balance < (selectedOption?.priceCredits ?? Infinity)
-                      }
+                      disabled={!canOrder || orderMutation.isPending || insufficientBalance}
                       onClick={() => orderMutation.mutate()}
                     >
                       {orderMutation.isPending
                         ? 'Membuat pesanan…'
                         : `Unduh${
-                            selectedOption?.priceCredits
-                              ? ` · ${selectedOption.priceCredits.toLocaleString('id-ID')} kredit`
-                              : ''
+                            requiredCredits !== null && requiredCredits > 0
+                              ? ` · ${requiredCredits.toLocaleString('id-ID')} kredit`
+                              : requiredCredits === 0
+                                ? ' gratis'
+                                : ''
                           }`}
                     </Button>
                   </div>
@@ -357,7 +393,7 @@ export function DownloadPage() {
           </Card>
         </motion.div>
 
-        <motion.div variants={staggerItem} className="lg:col-span-4">
+        <motion.div variants={staggerItem} className="space-y-4 lg:col-span-4">
           <Link
             to="/wallet"
             className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -370,6 +406,11 @@ export function DownloadPage() {
               />
             </div>
           </Link>
+          <DownloadPromoSummary
+            onClaimed={() => {
+              if (quote && assetUrl.trim()) quoteMutation.mutate(assetUrl.trim());
+            }}
+          />
         </motion.div>
       </motion.div>
     </div>

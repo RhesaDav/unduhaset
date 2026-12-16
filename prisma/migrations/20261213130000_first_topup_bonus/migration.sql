@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "PromoType" ADD VALUE 'FIRST_TOPUP_BONUS';

@@ -46,6 +46,8 @@ function topupStatusMeta(status: TopupTransaction['status']) {
 }
 
 const TOPUP_PRESET_TARGETS = [10_000, 25_000, 50_000, 100_000, 250_000, 500_000];
+// Mirrors MIN_QRIS_AMOUNT in server/modules/promos/promos.service.ts.
+const MIN_QRIS_AMOUNT = 10_000;
 
 function buildPresetAmounts(rupiahPerCredit: number | null) {
   if (!rupiahPerCredit) return TOPUP_PRESET_TARGETS;
@@ -97,6 +99,11 @@ export function WalletPage() {
     onSuccess: (topup) => {
       setTopupId(topup.id);
       setTopupError(null);
+      // The code has been consumed by this invoice; clear it so the next top up
+      // does not look like it is still applied.
+      setAppliedPromo(null);
+      setPromoInput('');
+      setPromoMessage(null);
     },
     onError: (error) => setTopupError(getApiErrorMessage(error, 'Gagal membuat pembayaran QRIS.')),
   });
@@ -147,6 +154,11 @@ export function WalletPage() {
       : (appliedPromo?.discountAmount ?? 0);
   const promoChargePreview =
     appliedPromo && amountValid ? amountNumber - promoDiscountPreview : null;
+  const promoChargeBelowMinimum =
+    appliedPromo?.type === 'PERCENT' &&
+    amountValid &&
+    promoChargePreview !== null &&
+    promoChargePreview < MIN_QRIS_AMOUNT;
   const dailyRewardQuery = useQuery({
     queryKey: ['daily-reward-status'],
     queryFn: async () =>
@@ -295,7 +307,7 @@ export function WalletPage() {
                   className="flex flex-col gap-3 sm:flex-row"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if (amountValid) createTopup.mutate();
+                    if (amountValid && !promoChargeBelowMinimum) createTopup.mutate();
                   }}
                 >
                   <label className="sr-only" htmlFor="topup-amount">
@@ -312,7 +324,10 @@ export function WalletPage() {
                     onChange={(event) => setAmount(event.target.value)}
                     placeholder="Atau isi nominal sendiri (min. Rp10.000)"
                   />
-                  <Button type="submit" disabled={createTopup.isPending || !amountValid}>
+                  <Button
+                    type="submit"
+                    disabled={createTopup.isPending || !amountValid || promoChargeBelowMinimum}
+                  >
                     {createTopup.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -375,7 +390,9 @@ export function WalletPage() {
                         <p className="truncate text-xs text-success-text/80">
                           {appliedPromo.type === 'PERCENT'
                             ? `Diskon ${appliedPromo.value}% dari nominal top up`
-                            : `+${appliedPromo.bonusCredits.toLocaleString('id-ID')} kredit bonus saat pembayaran diterima`}
+                            : appliedPromo.type === 'FIRST_TOPUP_BONUS'
+                              ? `Bonus top up pertama: +${appliedPromo.bonusCredits.toLocaleString('id-ID')} kredit saat pembayaran diterima`
+                              : `+${appliedPromo.bonusCredits.toLocaleString('id-ID')} kredit bonus saat pembayaran diterima`}
                         </p>
                       </div>
                       <button
@@ -399,6 +416,12 @@ export function WalletPage() {
                         {formatRupiah(promoChargePreview)}
                       </strong>{' '}
                       (hemat {formatRupiah(promoDiscountPreview)})
+                    </p>
+                  )}
+                  {promoChargeBelowMinimum && (
+                    <p className="text-sm text-error-text">
+                      Diskon promo membuat tagihan QRIS di bawah minimum{' '}
+                      {formatRupiah(MIN_QRIS_AMOUNT)}. Tambah nominal top up atau hapus kode promo.
                     </p>
                   )}
                 </div>

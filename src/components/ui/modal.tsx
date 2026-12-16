@@ -10,9 +10,18 @@ interface ModalProps {
   description?: string;
   children: ReactNode;
   className?: string;
+  headerClassName?: string;
 }
 
-export function Modal({ open, onOpenChange, title, description, children, className }: ModalProps) {
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  className,
+  headerClassName,
+}: ModalProps) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -23,7 +32,7 @@ export function Modal({ open, onOpenChange, title, description, children, classN
             className,
           )}
         >
-          <div className="mb-5 flex items-start justify-between gap-4">
+          <div className={cn('mb-5 flex items-start justify-between gap-4', headerClassName)}>
             <div className="space-y-1">
               <DialogPrimitive.Title className="text-lg font-semibold tracking-tight">
                 {title}

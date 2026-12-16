@@ -61,7 +61,15 @@ export async function getOverviewStats(userId: string) {
         }),
         prisma.downloadOrder.count(),
         prisma.topupTransaction.count({ where: { status: 'PENDING' } }),
-        prisma.promoCode.count({ where: { isActive: true } }),
+        prisma.promoCode.count({
+          where: {
+            isActive: true,
+            AND: [
+              { OR: [{ startsAt: null }, { startsAt: { lte: new Date() } }] },
+              { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+            ],
+          },
+        }),
         prisma.dailyClaim.count({ where: { createdAt: { gte: today } } }),
       ]);
     stats.totalUsers = totalUsers;

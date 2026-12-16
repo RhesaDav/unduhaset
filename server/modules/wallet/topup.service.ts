@@ -74,7 +74,32 @@ async function markTopupPaid(topupId: string, paidAtStr?: string | null) {
       },
     });
 
-    await applyPromoRedemption(tx, updatedTopup);
+    const promoOutcome = await applyPromoRedemption(tx, updatedTopup);
+
+    // If quota/eligibility changed between invoice creation and payment, the bonus is
+    // revoked locally (see applyPromoRedemption). Tell the user instead of failing silently.
+    if (
+      promoOutcome.status === 'skipped-ineligible' ||
+      promoOutcome.status === 'skipped-quota' ||
+      promoOutcome.status === 'skipped-missing'
+    ) {
+      const codeLabel = promoOutcome.code ? ` ${promoOutcome.code}` : '';
+      const reason =
+        promoOutcome.status === 'skipped-ineligible'
+          ? 'karena Anda sudah memiliki top up yang lunas'
+          : promoOutcome.status === 'skipped-quota'
+            ? 'karena kuota kode promo sudah habis'
+            : 'karena kode promo sudah tidak tersedia';
+      outbox.push(
+        await createNotificationInTx(tx, {
+          userId: updatedTopup.userId,
+          type: 'wallet.promo.skipped',
+          title: 'Bonus promo tidak dapat diberikan',
+          body: `Kode promo${codeLabel} tidak dapat diterapkan ${reason}. Kredit dari top up tetap masuk ke saldo Anda.`,
+          data: { topupId: updatedTopup.id, promoCodeId: updatedTopup.promoCodeId },
+        }),
+      );
+    }
 
     outbox.push(
       await createNotificationInTx(tx, {

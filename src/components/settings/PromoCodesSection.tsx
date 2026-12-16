@@ -14,7 +14,7 @@ import { Select } from '@/components/ui/select';
 import { SkeletonRows } from '@/components/ui/skeleton';
 import { Table, TableWrap, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { api, getApiErrorMessage } from '@/lib/api';
-import type { ApiResponse, PromoCode, PromoType } from '@/types/api';
+import type { ApiResponse, PromoCode, PromoProductOption, PromoType } from '@/types/api';
 import { useClampPage } from '@/hooks/useClampPage';
 
 interface PromoForm {
@@ -22,6 +22,7 @@ interface PromoForm {
   description: string;
   type: PromoType;
   value: string;
+  productId: string;
   maxUses: string;
   maxUsesPerUser: string;
   startsAt: string;
@@ -34,12 +35,27 @@ const EMPTY_FORM: PromoForm = {
   description: '',
   type: 'BONUS_CREDITS',
   value: '',
+  productId: '',
   maxUses: '',
   maxUsesPerUser: '1',
   startsAt: '',
   expiresAt: '',
   isActive: true,
 };
+
+const PROMO_TYPE_LABEL: Record<PromoType, string> = {
+  BONUS_CREDITS: 'Bonus kredit (top up)',
+  PERCENT: 'Diskon persen (top up)',
+  FIRST_TOPUP_BONUS: 'Bonus top up pertama',
+  PRODUCT_FREE: 'Unduhan gratis produk',
+  PRODUCT_PERCENT: 'Diskon unduhan produk',
+};
+
+const DOWNLOAD_PROMO_TYPES: PromoType[] = ['PRODUCT_FREE', 'PRODUCT_PERCENT'];
+
+function isDownloadPromo(type: PromoType) {
+  return DOWNLOAD_PROMO_TYPES.includes(type);
+}
 
 function formatDateTime(value: string | null) {
   if (!value) return '—';
@@ -56,7 +72,11 @@ function toDateTimeLocal(value: string | null) {
 }
 
 function describePromo(promo: PromoCode) {
-  if (promo.type === 'PERCENT') return `Diskon ${promo.value}%`;
+  if (promo.type === 'PERCENT') return `Diskon ${promo.value}% tagihan top up`;
+  if (promo.type === 'FIRST_TOPUP_BONUS')
+    return `+${promo.value.toLocaleString('id-ID')} kredit top up pertama`;
+  if (promo.type === 'PRODUCT_FREE') return 'Unduhan gratis';
+  if (promo.type === 'PRODUCT_PERCENT') return `Diskon ${promo.value}% unduhan`;
   return `+${promo.value.toLocaleString('id-ID')} kredit`;
 }
 
@@ -77,13 +97,26 @@ export function PromoCodesSection() {
     queryFn: async () => (await api.get<ApiResponse<PromoCode[]>>('/promos/admin')).data.data,
   });
 
+  const productsQuery = useQuery({
+    queryKey: ['admin-promo-products'],
+    queryFn: async () =>
+      (await api.get<ApiResponse<PromoProductOption[]>>('/promos/admin/products')).data.data,
+  });
+
+  const productById = useMemo(
+    () => new Map((productsQuery.data ?? []).map((product) => [product.id, product])),
+    [productsQuery.data],
+  );
+
   const saveMutation = useMutation({
     mutationFn: async (data: PromoForm) => {
+      const downloadPromo = isDownloadPromo(data.type);
       const body = {
         code: data.code.trim(),
         description: data.description.trim() || null,
         type: data.type,
-        value: Number(data.value),
+        value: data.type === 'PRODUCT_FREE' ? 100 : Number(data.value),
+        productId: downloadPromo ? data.productId : null,
         maxUses: data.maxUses.trim() ? Number(data.maxUses) : null,
         maxUsesPerUser: Number(data.maxUsesPerUser) || 1,
         startsAt: data.startsAt ? new Date(data.startsAt).toISOString() : null,
@@ -145,6 +178,7 @@ export function PromoCodesSection() {
       description: promo.description ?? '',
       type: promo.type,
       value: String(promo.value),
+      productId: promo.productId ?? '',
       maxUses: promo.maxUses === null ? '' : String(promo.maxUses),
       maxUsesPerUser: String(promo.maxUsesPerUser),
       startsAt: toDateTimeLocal(promo.startsAt),
@@ -155,6 +189,9 @@ export function PromoCodesSection() {
     setModalOpen(true);
   };
 
+  const downloadPromo = isDownloadPromo(form.type);
+  const promoProduct = form.productId ? productById.get(form.productId) : undefined;
+
   return (
     <>
       <Card>
@@ -163,7 +200,9 @@ export function PromoCodesSection() {
             <CardTitle>Daftar kode promo</CardTitle>
             <CardDescription className="mt-1.5">
               Promo persen memotong nominal tagihan QRIS; promo kredit menambah saldo setelah
-              pembayaran terverifikasi. Kuota dihitung dari penukaran aktual.
+              pembayaran terverifikasi, dan bonus top up pertama hanya berlaku sebelum pengguna
+              punya top up lunas. Promo produk diklaim sekali dengan kodenya di halaman Unduh, lalu
+              otomatis berlaku saat pengguna mengunduh produk terkait.
             </CardDescription>
           </div>
           <Button size="sm" className="w-fit" onClick={openNewPromo}>
@@ -247,6 +286,16 @@ export function PromoCodesSection() {
                         </TD>
                         <TD>
                           <p className="font-medium">{describePromo(promo)}</p>
+                          {promo.product && (
+                            <p className="max-w-[220px] truncate text-xs text-muted-foreground">
+                              Produk: {promo.product.name}
+                            </p>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            {isDownloadPromo(promo.type)
+                              ? 'Diklaim sekali di halaman Unduh, lalu otomatis berlaku'
+                              : 'Dipakai dengan memasukkan kode saat top up'}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             maks {promo.maxUsesPerUser}x per akun
                           </p>
@@ -258,6 +307,11 @@ export function PromoCodesSection() {
                               ? ' / ∞'
                               : ` / ${promo.maxUses.toLocaleString('id-ID')}`}
                           </p>
+                          {promo.pendingUses ? (
+                            <p className="text-xs text-muted-foreground">
+                              +{promo.pendingUses.toLocaleString('id-ID')} menunggu bayar
+                            </p>
+                          ) : null}
                           {exhausted && (
                             <Badge variant="error" className="mt-1">
                               Habis
@@ -350,7 +404,7 @@ export function PromoCodesSection() {
         open={modalOpen}
         onOpenChange={setModalOpen}
         title={editingPromo ? `Ubah ${editingPromo.code}` : 'Tambah kode promo'}
-        description="Kode promo hanya bisa dipakai saat top up QRIS. Manfaat diberikan setelah pembayaran terverifikasi."
+        description="Promo top up dipakai lewat kode saat isi saldo. Promo produk otomatis diterapkan saat pengguna mengunduh produk terkait."
       >
         <form
           onSubmit={(event) => {
@@ -386,8 +440,11 @@ export function PromoCodesSection() {
                   setForm({ ...form, type: event.target.value as PromoType, value: '' })
                 }
               >
-                <option value="BONUS_CREDITS">Bonus kredit</option>
-                <option value="PERCENT">Diskon persen</option>
+                <option value="BONUS_CREDITS">{PROMO_TYPE_LABEL.BONUS_CREDITS}</option>
+                <option value="PERCENT">{PROMO_TYPE_LABEL.PERCENT}</option>
+                <option value="FIRST_TOPUP_BONUS">{PROMO_TYPE_LABEL.FIRST_TOPUP_BONUS}</option>
+                <option value="PRODUCT_FREE">{PROMO_TYPE_LABEL.PRODUCT_FREE}</option>
+                <option value="PRODUCT_PERCENT">{PROMO_TYPE_LABEL.PRODUCT_PERCENT}</option>
               </Select>
             </div>
           </div>
@@ -401,22 +458,73 @@ export function PromoCodesSection() {
               placeholder="Contoh: Campaign Ramadan 2026"
             />
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          {downloadPromo && (
             <div className="space-y-1.5">
-              <Label htmlFor="promo-value">
-                {form.type === 'PERCENT' ? 'Diskon (%)' : 'Bonus (kredit)'}
-              </Label>
-              <Input
-                id="promo-value"
-                type="number"
-                min="1"
-                max={form.type === 'PERCENT' ? '100' : '1000000'}
-                step="1"
-                value={form.value}
-                onChange={(event) => setForm({ ...form, value: event.target.value })}
+              <Label htmlFor="promo-product">Produk</Label>
+              <Select
+                id="promo-product"
+                value={form.productId}
+                onChange={(event) => setForm({ ...form, productId: event.target.value })}
                 required
-              />
+              >
+                <option value="">Pilih produk</option>
+                {(productsQuery.data ?? []).map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name}
+                    {product.isActive ? '' : ' (nonaktif)'} · {product.priceCredits} kredit
+                  </option>
+                ))}
+              </Select>
+              {productsQuery.isLoading && (
+                <p className="text-xs text-muted-foreground">Memuat produk...</p>
+              )}
+              {productsQuery.isError && (
+                <p className="text-xs text-error-text">
+                  {getApiErrorMessage(productsQuery.error, 'Gagal memuat produk.')}
+                </p>
+              )}
+              {promoProduct && form.type === 'PRODUCT_FREE' && (
+                <p className="text-xs text-muted-foreground">
+                  Pengguna bisa mengunduh {promoProduct.name} senilai{' '}
+                  {promoProduct.priceCredits.toLocaleString('id-ID')} kredit secara gratis sesuai
+                  kuota.
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Bagikan kode ini ke pengguna. Setelah diklaim sekali di halaman Unduh, promo
+                otomatis berlaku untuk produk tersebut.
+              </p>
             </div>
+          )}
+          <div className="grid gap-4 sm:grid-cols-3">
+            {form.type !== 'PRODUCT_FREE' ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="promo-value">
+                  {form.type === 'PERCENT' || form.type === 'PRODUCT_PERCENT'
+                    ? 'Diskon (%)'
+                    : 'Bonus (kredit)'}
+                </Label>
+                <Input
+                  id="promo-value"
+                  type="number"
+                  min="1"
+                  max={
+                    form.type === 'PERCENT' || form.type === 'PRODUCT_PERCENT' ? '100' : '1000000'
+                  }
+                  step="1"
+                  value={form.value}
+                  onChange={(event) => setForm({ ...form, value: event.target.value })}
+                  required
+                />
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <Label>Potongan</Label>
+                <div className="flex h-10 items-center rounded-lg border border-border bg-muted px-3 text-sm text-muted-foreground">
+                  100% (gratis)
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="promo-max-uses">Maks. pemakaian</Label>
               <Input

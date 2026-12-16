@@ -1,16 +1,21 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from '@server/middleware/auth';
+import { rateLimit } from '@server/middleware/rateLimit';
 import { validate } from '@server/middleware/validate';
 import { sendSuccess } from '@server/utils/apiResponse';
 import {
+  claimDownloadPromoSchema,
   promoCodeSchema,
   promoIdParamSchema,
   promoUpdateSchema,
   validatePromoSchema,
 } from './promos.schema';
 import {
+  claimDownloadPromo,
   createPromo,
   deletePromo,
+  listClaimedDownloadPromos,
+  listPromoProducts,
   listPromos,
   previewPromoForUser,
   updatePromo,
@@ -19,8 +24,33 @@ import {
 const router = Router();
 router.use(authenticate);
 
+router.get('/downloads', requirePermission('downloads:create'), async (req, res) => {
+  sendSuccess(
+    res,
+    { promos: await listClaimedDownloadPromos(req.user!.id) },
+    'Promo unduhan yang diklaim',
+  );
+});
+
+router.post(
+  '/downloads/claim',
+  rateLimit(20, 60_000),
+  requirePermission('downloads:create'),
+  validate({ body: claimDownloadPromoSchema }),
+  async (req, res) => {
+    const result = await claimDownloadPromo(req.user!.id, req.body.code);
+    sendSuccess(
+      res,
+      result,
+      result.alreadyClaimed ? 'Promo sudah ada di akun Anda' : 'Promo berhasil diklaim',
+      result.alreadyClaimed ? 200 : 201,
+    );
+  },
+);
+
 router.post(
   '/validate',
+  rateLimit(30, 60_000),
   requirePermission('wallet:read'),
   validate({ body: validatePromoSchema }),
   async (req, res) => {
@@ -28,6 +58,10 @@ router.post(
     sendSuccess(res, await previewPromoForUser(req.user!.id, code, amount), 'Promo valid');
   },
 );
+
+router.get('/admin/products', requirePermission('promos:manage'), async (_req, res) => {
+  sendSuccess(res, await listPromoProducts(), 'Produk untuk promo');
+});
 
 router.get('/admin', requirePermission('promos:manage'), async (_req, res) => {
   sendSuccess(res, await listPromos(), 'Daftar kode promo');

@@ -37,6 +37,9 @@ const ProductManagementPage = lazy(() =>
 const AdminConfigPage = lazy(() =>
   import('@/pages/AdminConfigPage').then((module) => ({ default: module.AdminConfigPage })),
 );
+const PromoPage = lazy(() =>
+  import('@/pages/PromoPage').then((module) => ({ default: module.PromoPage })),
+);
 const AdminWalletsPage = lazy(() =>
   import('@/pages/AdminWalletsPage').then((module) => ({ default: module.AdminWalletsPage })),
 );
@@ -133,12 +136,7 @@ export function App() {
                 path="/admin/config"
                 element={
                   <ProtectedRoute
-                    permission={[
-                      'products:manage',
-                      'referrals:manage',
-                      'promos:manage',
-                      'rewards:manage',
-                    ]}
+                    permission={['products:manage', 'referrals:manage', 'rewards:manage']}
                   >
                     <AdminConfigPage />
                   </ProtectedRoute>
@@ -163,7 +161,11 @@ export function App() {
               />
               <Route
                 path="/admin/promos"
-                element={<Navigate to="/admin/config?tab=promos" replace />}
+                element={
+                  <ProtectedRoute permission="promos:manage">
+                    <PromoPage />
+                  </ProtectedRoute>
+                }
               />
               <Route
                 path="/admin/rewards"
