@@ -18,7 +18,7 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export const THEME_STORAGE_KEY = 'unduhstok-theme';
+export const THEME_STORAGE_KEY = 'unduhaset-theme';
 
 function readStoredTheme(): ThemeMode {
   try {

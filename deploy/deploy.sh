@@ -28,7 +28,7 @@ echo "==> Build Web"
 bun run build
 
 echo "==> Reload PM2"
-if pm2 describe unduhstok-api >/dev/null 2>&1; then
+if pm2 describe unduhaset-api >/dev/null 2>&1; then
   pm2 reload ecosystem.config.cjs --env production --update-env
 else
   pm2 start ecosystem.config.cjs --env production

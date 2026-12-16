@@ -7,7 +7,7 @@ dotenv.config();
 
 const envSchema = z
   .object({
-    APP_NAME: z.string().min(1).default('UnduhStok'),
+    APP_NAME: z.string().min(1).default('Unduh Aset'),
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),

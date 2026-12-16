@@ -286,7 +286,7 @@ export function LandingPage() {
             className="mb-12 text-center max-w-2xl mx-auto"
           >
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Kenapa UnduhStok?
+              Kenapa Unduh Aset?
             </h2>
             <p className="mt-2 text-lg text-muted-foreground">
               Dirancang untuk desainer modern yang butuh cepat dan hemat

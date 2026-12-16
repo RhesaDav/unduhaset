@@ -18,7 +18,7 @@ const path = require('node:path');
 module.exports = {
   apps: [
     {
-      name: 'unduhstok-api',
+      name: 'unduhaset-api',
       cwd: __dirname,
       script: 'server/index.ts',
       interpreter: 'bun',

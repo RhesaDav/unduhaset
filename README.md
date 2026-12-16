@@ -1,4 +1,4 @@
-# UnduhStok
+# Unduh Aset
 
 Layanan paid downloader aset digital dengan dompet kredit, QRIS dinamis, dan panel admin.
 
@@ -84,3 +84,11 @@ The API uses Prisma ORM 6. The workspace pins the Prisma VS Code extension to it
 - `bun run db:studio` — Open Prisma Studio
 - `bun run db:deploy` — Terapkan migrasi di production (`bun run db:migrate:deploy` alias)
 - `bun run start` — Jalankan API menggunakan Bun
+
+## Deployment
+
+Panduan produksi (VPS, PM2, nginx, HTTPS untuk `unduhaset.my.id`) ada di
+[DEPLOYMENT.md](DEPLOYMENT.md). Ringkasnya: API berjalan di PM2 sebagai
+`unduhaset-api` pada port `4000`, frontend statis dari `dist/` disajikan nginx,
+dan keduanya berada di domain yang sama sehingga `VITE_API_URL=/api/v1`.
+

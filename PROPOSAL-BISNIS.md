@@ -1,8 +1,8 @@
-# Proposal Bisnis UnduhStok
+# Proposal Bisnis Unduh Aset
 
 ## Ringkasan untuk pembaca awam
 
-**UnduhStok adalah layanan online yang membantu orang memesan aset digital kreatif dari berbagai katalog melalui satu tempat.** Aset dapat berupa foto, ilustrasi, ikon, template, mockup, musik, atau footage video, sesuai ketersediaan penyedia.
+**Unduh Aset adalah layanan online yang membantu orang memesan aset digital kreatif dari berbagai katalog melalui satu tempat.** Aset dapat berupa foto, ilustrasi, ikon, template, mockup, musik, atau footage video, sesuai ketersediaan penyedia.
 
 Pelanggan mengisi saldo dalam bentuk poin, memilih aset yang dibutuhkan, melihat harga sebelum memesan, lalu saldo dipotong sesuai harga customer yang ditetapkan admin. Pengelola membayar biaya reseller kepada penyedia seperti Indofootage. Selisih harga jual dan biaya reseller menjadi **margin kotor**, sebelum biaya pembayaran, promo, komisi, server, dukungan pelanggan, pajak, dan biaya lain.
 
@@ -12,13 +12,13 @@ Pelanggan mengisi saldo dalam bentuk poin, memilih aset yang dibutuhkan, melihat
 
 ## 1. Bisnis apa ini?
 
-UnduhStok direncanakan sebagai **layanan pemesanan dan pemrosesan aset digital berbayar per transaksi**. Tujuannya menyederhanakan proses pelanggan yang membutuhkan aset dari beberapa katalog: mencari opsi, mengetahui harga, membayar, dan melihat status pesanan melalui satu aplikasi.
+Unduh Aset direncanakan sebagai **layanan pemesanan dan pemrosesan aset digital berbayar per transaksi**. Tujuannya menyederhanakan proses pelanggan yang membutuhkan aset dari beberapa katalog: mencari opsi, mengetahui harga, membayar, dan melihat status pesanan melalui satu aplikasi.
 
 Ini berbeda dari menjual karya yang dibuat sendiri. Aset berasal dari katalog atau layanan penyedia pihak ketiga. Sebutan seperti “reseller resmi”, “lisensi komersial”, atau janji tentang hak penggunaan hanya boleh digunakan setelah ada dasar tertulis dari penyedia.
 
 ### Masalah yang ingin diselesaikan
 
-Desainer, kreator konten, editor video, freelancer, agensi kecil, dan usaha online sering memerlukan beragam aset untuk pekerjaan mereka. Mengelola banyak katalog dan pembayaran terpisah dapat merepotkan. UnduhStok berupaya membuat proses tersebut lebih praktis melalui satu katalog dan satu alur pemesanan.
+Desainer, kreator konten, editor video, freelancer, agensi kecil, dan usaha online sering memerlukan beragam aset untuk pekerjaan mereka. Mengelola banyak katalog dan pembayaran terpisah dapat merepotkan. Unduh Aset berupaya membuat proses tersebut lebih praktis melalui satu katalog dan satu alur pemesanan.
 
 Segmen di atas adalah **calon pelanggan**, bukan bukti bahwa permintaan pasar sudah tervalidasi. Permintaan perlu diuji melalui wawancara dan transaksi pilot.
 
@@ -150,7 +150,7 @@ Harga murah saja tidak cukup. Kepercayaan, kepastian proses, hak penggunaan, dan
 
 ## 8. Apakah menarik bagi merchant atau mitra?
 
-Jika “merchant” berarti **pemilik/pengelola UnduhStok**, bisnis berpotensi menarik bila margin dapat dijaga, transaksi stabil, dan biaya serta risiko tercatat dengan baik.
+Jika “merchant” berarti **pemilik/pengelola Unduh Aset**, bisnis berpotensi menarik bila margin dapat dijaga, transaksi stabil, dan biaya serta risiko tercatat dengan baik.
 
 Jika “merchant” berarti **penjual eksternal yang menggunakan aplikasi untuk melayani pelanggan mereka sendiri**, itu adalah model berbeda. Biasanya dibutuhkan pemisahan akun/data per merchant, harga atau komisi, laporan, settlement, hak akses, dan dukungan. Proposal ini tidak menganggap fitur multi-merchant tersebut sudah tersedia.
 
@@ -206,7 +206,7 @@ Jangan hanya melihat omzet top-up. Saldo yang belum digunakan bukan otomatis lab
 
 ## Kesimpulan
 
-UnduhStok direncanakan sebagai layanan untuk menyederhanakan pemesanan aset digital dari berbagai katalog lewat satu aplikasi dan saldo poin. Sumber keuntungan yang direncanakan adalah selisih harga customer dan biaya reseller.
+Unduh Aset direncanakan sebagai layanan untuk menyederhanakan pemesanan aset digital dari berbagai katalog lewat satu aplikasi dan saldo poin. Sumber keuntungan yang direncanakan adalah selisih harga customer dan biaya reseller.
 
 Pricelist menunjukkan beberapa contoh margin kotor yang menarik. Misalnya, 123rf memiliki selisih Rp2.544 per transaksi jika memakai harga customer pembanding Rp4.900. Namun angka tersebut **bukan laba bersih**. Beberapa item justru rugi, beberapa tidak memiliki biaya reseller, dan duplikasi harus dipetakan ke varian yang tepat.
 
