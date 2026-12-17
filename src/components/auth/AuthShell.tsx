@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, Layers, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { appConfig } from '@/config/env';
 
@@ -41,12 +41,14 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
           className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-fuchsia-400/25 blur-3xl"
         />
 
-        <div className="relative flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
-            <Layers className="h-5 w-5" />
-          </span>
+        <Link to="/" className="relative flex w-fit items-center gap-2.5 transition-opacity hover:opacity-90">
+          <img
+            src="/logo-icon.jpg"
+            alt={appConfig.appName}
+            className="h-10 w-10 rounded-xl object-cover shadow-sm"
+          />
           <span className="text-lg font-bold tracking-tight">{appConfig.appName}</span>
-        </div>
+        </Link>
 
         <div className="relative mt-auto max-w-md space-y-6">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur">
@@ -77,15 +79,24 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
       </aside>
 
       <main className="relative flex min-h-screen flex-col">
-        <div className="flex items-center justify-between p-5 lg:justify-end lg:p-6">
+        <div className="flex items-center justify-between p-5 lg:p-6">
           <Link
             to="/"
             className="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground lg:hidden"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Layers className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo-icon.jpg"
+              alt={appConfig.appName}
+              className="h-8 w-8 rounded-lg object-cover"
+            />
             {appConfig.appName}
+          </Link>
+          <Link
+            to="/"
+            className="hidden items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Kembali ke beranda
           </Link>
           <ThemeToggle compact />
         </div>

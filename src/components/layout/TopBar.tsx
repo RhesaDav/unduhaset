@@ -9,7 +9,6 @@ import {
   Monitor,
   Moon,
   Search,
-  Sparkles,
   Sun,
   UserRound,
 } from 'lucide-react';
@@ -78,10 +77,10 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
       <button
         type="button"
         onClick={onOpenMobileMenu}
-        className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-card text-foreground shadow-sm lg:hidden"
+        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:hidden"
         aria-label="Buka menu"
       >
-        <Sparkles className="h-5 w-5 text-primary" />
+        <img src="/logo-icon.jpg" alt={appConfig.appName} className="h-full w-full object-cover" />
       </button>
 
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
