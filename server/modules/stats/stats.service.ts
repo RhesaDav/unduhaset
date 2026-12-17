@@ -31,23 +31,6 @@ export async function getOverviewStats(userId: string) {
     referralCount,
   };
 
-  if (role === 'merchant') {
-    const [commissions, referralRewards] = await Promise.all([
-      prisma.partnerCommission.aggregate({
-        where: { partnerUserId: userId },
-        _sum: { commissionCredits: true },
-        _count: true,
-      }),
-      prisma.referralReward.aggregate({
-        where: { referrerUserId: userId },
-        _sum: { referrerCredits: true },
-      }),
-    ]);
-    stats.partnerCommissionCount = commissions._count;
-    stats.partnerCommissionCredits = commissions._sum.commissionCredits ?? 0;
-    stats.referralCreditsEarned = referralRewards._sum.referrerCredits ?? 0;
-  }
-
   if (role === 'admin') {
     const today = new Date();
     today.setHours(0, 0, 0, 0);

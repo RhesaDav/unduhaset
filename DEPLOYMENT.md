@@ -107,7 +107,7 @@ psql "postgresql://unduhaset:GANTI_PASSWORD_KUAT@localhost:5432/unduhaset" -c 'S
 ```bash
 sudo mkdir -p /var/www/unduhaset
 sudo chown -R deploy:deploy /var/www/unduhaset
-git clone <URL_REPO> /var/www/unduhaset
+git clone https://github.com/RhesaDav/unduhaset.git /var/www/unduhaset
 cd /var/www/unduhaset
 chmod +x deploy/deploy.sh
 ```
@@ -189,13 +189,23 @@ bun run db:seed
 
 ```bash
 cd /var/www/unduhaset
-pm2 start ecosystem.config.cjs --env production
+BUN_BIN="$(which bun)" pm2 start ecosystem.config.cjs --env production
 pm2 save
 pm2 startup          # lewati jika PM2 sudah di-setup untuk oshistream
 ```
 
 Jangan jalankan `pm2 delete all`: itu akan mematikan `oshistream`. Untuk
 aplikasi ini cukup `pm2 restart unduhaset-api` atau `pm2 reload unduhaset-api`.
+
+Jika `pm2 logs unduhaset-api --err` menampilkan `spawn bun ENOENT`, PM2 tidak
+menemukan Bun di PATH-nya. Ulangi start dengan path absolut:
+
+```bash
+which bun                                  # mis. /root/.bun/bin/bun
+BUN_BIN="$(which bun)" pm2 delete unduhaset-api
+BUN_BIN="$(which bun)" pm2 start ecosystem.config.cjs --env production
+pm2 save
+```
 
 > API menutup semua koneksi SSE lalu memutus Prisma saat menerima
 > `SIGTERM`/`SIGINT`, dan keluar sendiri dalam <7s (di bawah `kill_timeout` 8s).

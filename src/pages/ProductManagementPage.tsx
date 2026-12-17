@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Check, FolderTree, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { BundleManagementSection } from '@/components/bundles/BundleManagementSection';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -218,6 +219,8 @@ export function ProductManagementPage() {
           </>
         }
       />
+
+      <BundleManagementSection />
 
       <div className="flex flex-col gap-3 rounded-xl border border-primary/15 bg-primary-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>

@@ -15,6 +15,7 @@ import productsRoutes from '@server/modules/products/products.routes';
 import creditSettingsRoutes from '@server/modules/credit-settings/credit-settings.routes';
 import promosRoutes from '@server/modules/promos/promos.routes';
 import referralsRoutes from '@server/modules/referrals/referrals.routes';
+import bundlesRoutes from '@server/modules/bundles/bundles.routes';
 import rewardsRoutes from '@server/modules/rewards/rewards.routes';
 import statsRoutes from '@server/modules/stats/stats.routes';
 import rolesRoutes from '@server/modules/roles/roles.routes';
@@ -70,6 +71,7 @@ export function createApp() {
   app.use(`${env.API_PREFIX}/products`, productsRoutes);
   app.use(`${env.API_PREFIX}/settings/credit`, creditSettingsRoutes);
   app.use(`${env.API_PREFIX}/referrals`, referralsRoutes);
+  app.use(`${env.API_PREFIX}/bundles`, bundlesRoutes);
   app.use(`${env.API_PREFIX}/promos`, promosRoutes);
   app.use(`${env.API_PREFIX}/rewards`, rewardsRoutes);
   app.use(`${env.API_PREFIX}/stats`, statsRoutes);

@@ -1,0 +1,12 @@
+# Shell scripts, konfigurasi server, dan file teks harus LF agar tidak rusak
+# saat dijalankan di Linux (CRLF membuat `#!/usr/bin/env bash` gagal).
+*.sh   text eol=lf
+*.conf text eol=lf
+*.md   text eol=lf
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.json text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.cjs  text eol=lf
+*.prisma text eol=lf

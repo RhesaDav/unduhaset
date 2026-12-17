@@ -15,15 +15,17 @@ model User {
   isActive                         Boolean             @default(true)
   roleId                           String
   role                             Role                @relation(fields: [roleId], references: [id])
-  referralCode                     String?             @unique
+  referralCode                     String?               @unique
   referredByUserId                 String?
-  referralType                     ReferralType?
-  partnerCommissionRemainderRupiah Int                 @default(0)
-  referredBy                       User?               @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
-  referrals                        User[]              @relation("UserReferrals")
-  referralRewardsMade              ReferralReward[]    @relation("ReferralRewardReferrer")
-  referralRewardsReceived          ReferralReward[]    @relation("ReferralRewardReferred")
-  partnerCommissions               PartnerCommission[]
+  referralQualifiedAt              DateTime?
+  referralDisqualifiedAt           DateTime?
+  referralBonusRemainderRupiah     Int                   @default(0)
+  referredBy                       User?                 @relation("UserReferrals", fields: [referredByUserId], references: [id], onDelete: SetNull)
+  referrals                        User[]                @relation("UserReferrals")
+  referralTopupRewardsMade         ReferralTopupReward[] @relation("ReferralTopupRewardReferrer")
+  referralTopupRewardsReceived     ReferralTopupReward[] @relation("ReferralTopupRewardReferred")
+  bundlePurchases                  BundlePurchase[]
+  bundleEntitlements               BundleEntitlement[]
   wallet                           Wallet?
   quotes                           DownloadQuote[]
   downloads                        DownloadOrder[]
@@ -84,11 +86,6 @@ enum TopupStatus {
   CANCELLED
 }
 
-enum ReferralType {
-  MEMBER
-  MERCHANT
-}
-
 model TopupTransaction {
   id                String           @id @default(cuid())
   userId            String
@@ -108,8 +105,9 @@ model TopupTransaction {
   promoCode         PromoCode?       @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
   promoDiscount     Int              @default(0)
   promoBonusCredits Int              @default(0)
-  redemption        PromoRedemption?
-  createdAt         DateTime         @default(now())
+  redemption          PromoRedemption?
+  referralTopupReward ReferralTopupReward?
+  createdAt           DateTime             @default(now())
   updatedAt         DateTime         @updatedAt
 
   @@index([userId, createdAt])
@@ -147,7 +145,9 @@ model Product {
   isActive     Boolean     @default(true)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-  promoCodes   PromoCode[]
+  promoCodes         PromoCode[]
+  bundleItems        ProductBundleItem[]
+  bundleEntitlements BundleEntitlement[]
 
   @@index([categoryId])
   @@map("products")
@@ -162,14 +162,13 @@ model CreditSetting {
 }
 
 model ReferralProgramSetting {
-  id                         String   @id @default("default")
-  isActive                   Boolean  @default(false)
-  newMemberBonusCredits      Int      @default(5)
-  memberReferrerBonusCredits Int      @default(5)
-  minimumTopupRupiah         Int      @default(10000)
-  merchantCommissionPct      Int      @default(10)
-  merchantAttributionDays    Int      @default(90)
-  updatedAt                  DateTime @updatedAt
+  id                        String   @id @default("default")
+  isActive                  Boolean  @default(false)
+  firstTopupBonusPct        Int      @default(20)
+  minFirstTopupRupiah       Int      @default(10000)
+  referrerTopupPct          Int      @default(10)
+  referrerMonthlyCapCredits Int?
+  updatedAt                 DateTime @updatedAt
 
   @@map("referral_program_settings")
 }
@@ -271,48 +270,124 @@ model DownloadOrder {
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   user              User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
-  quote             DownloadQuote?       @relation(fields: [quoteId], references: [id], onDelete: SetNull)
-  quoteOption       DownloadQuoteOption? @relation(fields: [quoteOptionId], references: [id], onDelete: SetNull)
-  promoCode         PromoCode?           @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
-  promoRedemption   PromoRedemption?
-  transactions      WalletTransaction[]
-  referralReward    ReferralReward?
-  partnerCommission PartnerCommission?
+  bundleEntitlementId String?
+  quote               DownloadQuote?       @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  quoteOption         DownloadQuoteOption? @relation(fields: [quoteOptionId], references: [id], onDelete: SetNull)
+  promoCode           PromoCode?           @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  bundleEntitlement   BundleEntitlement?   @relation(fields: [bundleEntitlementId], references: [id], onDelete: SetNull)
+  promoRedemption     PromoRedemption?
+  transactions        WalletTransaction[]
 
   @@index([userId, createdAt])
   @@index([promoCodeId])
+  @@index([bundleEntitlementId])
   @@map("download_orders")
 }
 
-model ReferralReward {
-  id              String        @id @default(cuid())
-  referredUserId  String        @unique
-  referrerUserId  String
-  downloadOrderId String        @unique
-  bonusCredits    Int
-  referrerCredits Int
-  createdAt       DateTime      @default(now())
-  referredUser    User          @relation("ReferralRewardReferred", fields: [referredUserId], references: [id], onDelete: Restrict)
-  referrer        User          @relation("ReferralRewardReferrer", fields: [referrerUserId], references: [id], onDelete: Restrict)
-  downloadOrder   DownloadOrder @relation(fields: [downloadOrderId], references: [id], onDelete: Restrict)
+model ReferralTopupReward {
+  id                 String           @id @default(cuid())
+  topupTransactionId String           @unique
+  referredUserId     String
+  referrerUserId     String?
+  rewardType         String // "FIRST_TOPUP_BONUS" | "REFERRER_TOPUP_BONUS"
+  bonusCredits       Int
+  bonusRupiah        Int              @default(0)
+  percentage         Int
+  createdAt          DateTime         @default(now())
+  topupTransaction   TopupTransaction @relation(fields: [topupTransactionId], references: [id], onDelete: Cascade)
+  referredUser       User             @relation("ReferralTopupRewardReferred", fields: [referredUserId], references: [id], onDelete: Restrict)
+  referrer           User?            @relation("ReferralTopupRewardReferrer", fields: [referrerUserId], references: [id], onDelete: SetNull)
 
+  @@index([referredUserId, createdAt])
   @@index([referrerUserId, createdAt])
-  @@map("referral_rewards")
+  @@map("referral_topup_rewards")
 }
 
-model PartnerCommission {
-  id                String        @id @default(cuid())
-  partnerUserId     String
-  downloadOrderId   String        @unique
-  commissionCredits Int
-  commissionRupiah  Int           @default(0)
-  commissionPct     Int
-  createdAt         DateTime      @default(now())
-  partner           User          @relation(fields: [partnerUserId], references: [id], onDelete: Restrict)
-  downloadOrder     DownloadOrder @relation(fields: [downloadOrderId], references: [id], onDelete: Restrict)
+enum BundlePaymentMethod {
+  WALLET
+  QRIS
+}
 
-  @@index([partnerUserId, createdAt])
-  @@map("partner_commissions")
+enum BundlePurchaseStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+model ProductBundle {
+  id           String              @id @default(cuid())
+  name         String
+  description  String?
+  priceCredits Int
+  validDays    Int?
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  items        ProductBundleItem[]
+  purchases    BundlePurchase[]
+
+  @@map("product_bundles")
+}
+
+model ProductBundleItem {
+  id        String        @id @default(cuid())
+  bundleId  String
+  productId String
+  quota     Int
+  bundle    ProductBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([bundleId, productId])
+  @@index([productId])
+  @@map("product_bundle_items")
+}
+
+model BundlePurchase {
+  id            String               @id @default(cuid())
+  userId        String
+  bundleId      String
+  orderId       String               @unique
+  providerRef   String?              @unique
+  paymentMethod BundlePaymentMethod
+  status        BundlePurchaseStatus @default(PENDING)
+  priceCredits  Int
+  amountRupiah  Int                  @default(0)
+  uniqueCode    Int                  @default(0)
+  totalAmount   Int                  @default(0)
+  qrisString    String?
+  qrImageUrl    String?
+  expiresAt     DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bundle        ProductBundle        @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  entitlements  BundleEntitlement[]
+
+  @@index([userId, createdAt])
+  @@index([bundleId])
+  @@map("bundle_purchases")
+}
+
+model BundleEntitlement {
+  id               String          @id @default(cuid())
+  userId           String
+  bundlePurchaseId String
+  productId        String
+  quotaTotal       Int
+  quotaUsed        Int             @default(0)
+  expiresAt        DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bundlePurchase   BundlePurchase  @relation(fields: [bundlePurchaseId], references: [id], onDelete: Cascade)
+  product          Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  downloadOrders   DownloadOrder[]
+
+  @@unique([bundlePurchaseId, productId])
+  @@index([userId, productId])
+  @@map("bundle_entitlements")
 }
 
 enum PromoType {

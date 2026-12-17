@@ -154,26 +154,22 @@ export interface CreditSetting {
 export interface ReferralSummary {
   referralCode: string;
   referralCount: number;
-  convertedReferralCount: number;
-  referralCreditsEarned: number;
-  welcomeCreditsEarned: number;
-  partnerCommissionCount: number;
-  partnerCommissionCredits: number;
-  partnerCommissionAccruedRupiah: number;
-  partnerCommissionPendingRupiah: number;
-  isPartner: boolean;
+  qualifiedReferralCount: number;
+  referrerBonusCount: number;
+  referrerBonusCreditsEarned: number;
+  firstTopupBonusCreditsEarned: number;
+  referralBonusRemainderRupiah: number;
   program: ReferralProgramSetting;
 }
 
 export interface ReferralProgramSetting {
-  id: string;
+  id?: string;
   isActive: boolean;
-  newMemberBonusCredits: number;
-  memberReferrerBonusCredits: number;
-  minimumTopupRupiah: number;
-  merchantCommissionPct: number;
-  merchantAttributionDays: number;
-  updatedAt: string;
+  firstTopupBonusPct: number;
+  minFirstTopupRupiah: number;
+  referrerTopupPct: number;
+  referrerMonthlyCapCredits: number | null;
+  updatedAt?: string;
 }
 
 export type TopupStatus = 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED';
@@ -311,9 +307,6 @@ export interface OverviewStats {
   creditsSpent: number;
   creditsToppedUp: number;
   referralCount: number;
-  partnerCommissionCount?: number;
-  partnerCommissionCredits?: number;
-  referralCreditsEarned?: number;
   totalUsers?: number;
   totalRevenue?: number;
   paidTopups?: number;
@@ -334,7 +327,7 @@ export interface AdminWalletItem {
 export type AnalyticsRange = '7d' | '30d' | '90d' | 'all';
 
 export interface AnalyticsOverview {
-  scope: 'admin' | 'merchant';
+  scope: 'admin';
   range: AnalyticsRange;
   summary: {
     qrisRevenue: number;
@@ -344,7 +337,7 @@ export interface AnalyticsOverview {
     conversionRate: number;
     creditsUsed: number;
     ordersCount: number;
-    partnerCommissionCredits: number;
+    referralBonusCredits: number;
     newUsersCount: number;
     payingUsersCount: number;
   };

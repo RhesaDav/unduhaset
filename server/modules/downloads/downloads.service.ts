@@ -1,6 +1,11 @@
 import { Prisma, type Notification, type PromoType } from '@prisma/client';
 import { prisma } from '@server/lib/prisma';
 import {
+  consumeBundleEntitlementInTx,
+  findActiveEntitlementForProduct,
+  refundBundleEntitlementInTx,
+} from '@server/modules/bundles/bundles.service';
+import {
   createProviderOrder,
   getProviderTask,
   getStockInfo,
@@ -8,7 +13,6 @@ import {
 } from '@server/lib/downloadProvider';
 import { AppError } from '@server/utils/AppError';
 import { getDownloadSource } from './downloadSources';
-import { rewardCompletedOrder } from '@server/modules/referrals/referrals.service';
 import {
   createNotificationInTx,
   notifySafely,
@@ -235,8 +239,19 @@ export async function refundOrderInTransaction(
   });
   if (existingRefund) return false;
 
-  // A refunded download should not consume promo quota.
+  // A refunded download should not consume promo quota or bundle quota.
   await tx.promoRedemption.deleteMany({ where: { downloadOrderId: orderId } });
+  const order = await tx.downloadOrder.findUnique({
+    where: { id: orderId },
+    select: { bundleEntitlementId: true },
+  });
+  if (order?.bundleEntitlementId) {
+    await refundBundleEntitlementInTx(tx, order.bundleEntitlementId);
+    await tx.downloadOrder.update({
+      where: { id: orderId },
+      data: { bundleEntitlementId: null },
+    });
+  }
 
   if (amount <= 0) return true;
 
@@ -324,7 +339,16 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
     const claimed = await getClaimedDownloadPromosForProducts(userId, [product.id], tx);
     const applied = claimed.get(product.id) ?? null;
     const discountCredits = applied ? resolveDownloadDiscount(applied.promo, basePrice) : 0;
-    const chargedCredits = Math.max(0, basePrice - discountCredits);
+    let chargedCredits = Math.max(0, basePrice - discountCredits);
+    let usedBundleEntitlementId: string | null = null;
+
+    if (discountCredits === 0) {
+      const entitlement = await findActiveEntitlementForProduct(tx, userId, product.id);
+      if (entitlement && (await consumeBundleEntitlementInTx(tx, entitlement.id))) {
+        chargedCredits = 0;
+        usedBundleEntitlementId = entitlement.id;
+      }
+    }
 
     const wallet = await tx.wallet.findUnique({ where: { userId } });
     if (chargedCredits > 0) {
@@ -350,6 +374,7 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
         priceCredits: chargedCredits,
         discountCredits,
         promoCodeId: discountCredits > 0 ? (applied?.promo.id ?? null) : null,
+        bundleEntitlementId: usedBundleEntitlementId,
         priceRupiah: chargedCredits * (quoteOption.rupiahPerCredit ?? 0),
         rupiahPerCredit: quoteOption.rupiahPerCredit,
       },
@@ -532,7 +557,6 @@ export async function refreshOrder(userId: string, id: string) {
             }),
           );
         } else if (nextStatus === 'ready') {
-          await rewardCompletedOrder(tx, id, outbox);
           outbox.push(
             await createNotificationInTx(tx, {
               userId,

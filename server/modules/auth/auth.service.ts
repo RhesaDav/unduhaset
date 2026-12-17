@@ -49,7 +49,7 @@ export async function registerUser(input: RegisterInput) {
     throw new AppError('Default user role not found. Please run database seed.', 500);
   }
 
-  let referrer: { id: string; referralType: 'MEMBER' | 'MERCHANT' } | null = null;
+  let referrerId: string | null = null;
   const referralCode = input.referralCode?.trim().toUpperCase();
   if (referralCode) {
     const referralOwner = await prisma.user.findUnique({
@@ -59,10 +59,7 @@ export async function registerUser(input: RegisterInput) {
     if (!referralOwner || referralOwner.role.name === 'admin') {
       throw new AppError('Kode referral tidak valid.', 400);
     }
-    referrer = {
-      id: referralOwner.id,
-      referralType: referralOwner.role.name === 'merchant' ? 'MERCHANT' : 'MEMBER',
-    };
+    referrerId = referralOwner.id;
   }
 
   const hashedPassword = await bcrypt.hash(input.password, 12);
@@ -76,8 +73,7 @@ export async function registerUser(input: RegisterInput) {
         password: hashedPassword,
         roleId: defaultRole.id,
         referralCode: newReferralCode,
-        referredByUserId: referrer?.id,
-        referralType: referrer?.referralType,
+        referredByUserId: referrerId,
       },
       include: {
         role: {

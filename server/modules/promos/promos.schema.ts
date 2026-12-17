@@ -3,7 +3,6 @@ import { z } from 'zod';
 export const promoTypeSchema = z.enum([
   'BONUS_CREDITS',
   'PERCENT',
-  'FIRST_TOPUP_BONUS',
   'PRODUCT_FREE',
   'PRODUCT_PERCENT',
 ]);

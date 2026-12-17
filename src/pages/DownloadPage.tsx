@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowDownToLine, Clock3, Link2, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BalanceCard } from '@/components/wallet/BalanceCard';
+import { MemberBundleSection } from '@/components/bundles/MemberBundleSection';
 import { DownloadPromoSummary } from '@/components/promos/DownloadPromoSummary';
 import { PublicProductPriceList } from '@/components/products/PublicProductPriceList';
 import { Badge } from '@/components/ui/badge';
@@ -75,6 +76,7 @@ export function DownloadPage() {
         queryClient.invalidateQueries({ queryKey: ['wallet'] }),
         queryClient.invalidateQueries({ queryKey: ['download-history'] }),
         queryClient.invalidateQueries({ queryKey: ['download-promos'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-bundle-entitlements'] }),
         queryClient.invalidateQueries({ queryKey: ['overview-stats'] }),
       ]);
     },
@@ -413,6 +415,8 @@ export function DownloadPage() {
           />
         </motion.div>
       </motion.div>
+
+      <MemberBundleSection />
     </div>
   );
 }

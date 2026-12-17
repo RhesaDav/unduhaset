@@ -83,19 +83,6 @@ async function main(): Promise<void> {
     },
   });
 
-  const merchantRole = await prisma.role.upsert({
-    where: { name: 'merchant' },
-    update: {
-      description: 'Partner yang mengajak pengguna dan memperoleh komisi credit.',
-      isSystem: true,
-    },
-    create: {
-      name: 'merchant',
-      description: 'Partner yang mengajak pengguna dan memperoleh komisi credit.',
-      isSystem: true,
-    },
-  });
-
   const memberRole = await prisma.role.upsert({
     where: { name: 'member' },
     update: { description: 'Member yang membeli dan mengunduh aset.', isSystem: true },
@@ -144,22 +131,20 @@ async function main(): Promise<void> {
     ].includes(p.name),
   );
   if (dashboardPerm) {
-    for (const role of [merchantRole, memberRole]) {
-      for (const permission of memberPermissions) {
-        await prisma.rolePermission.upsert({
-          where: {
-            roleId_permissionId: {
-              roleId: role.id,
-              permissionId: permission.id,
-            },
-          },
-          update: {},
-          create: {
-            roleId: role.id,
+    for (const permission of memberPermissions) {
+      await prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: {
+            roleId: memberRole.id,
             permissionId: permission.id,
           },
-        });
-      }
+        },
+        update: {},
+        create: {
+          roleId: memberRole.id,
+          permissionId: permission.id,
+        },
+      });
     }
   }
 
@@ -236,11 +221,10 @@ async function main(): Promise<void> {
     create: {
       id: 'default',
       isActive: true,
-      newMemberBonusCredits: 5,
-      memberReferrerBonusCredits: 5,
-      minimumTopupRupiah: 10_000,
-      merchantCommissionPct: 10,
-      merchantAttributionDays: 90,
+      firstTopupBonusPct: 20,
+      minFirstTopupRupiah: 10_000,
+      referrerTopupPct: 10,
+      referrerMonthlyCapCredits: null,
     },
   });
 

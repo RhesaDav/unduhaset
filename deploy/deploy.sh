@@ -5,6 +5,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Pastikan PM2 bisa menemukan Bun meski PATH daemon berbeda.
+export BUN_BIN="${BUN_BIN:-$(command -v bun || true)}"
+
 if [ ! -f .env ]; then
   echo "ERROR: .env tidak ditemukan di $ROOT" >&2
   exit 1
