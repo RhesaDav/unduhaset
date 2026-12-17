@@ -88,10 +88,12 @@ const STATS = [
 function Logo({ className }: { className?: string }) {
   return (
     <Link to="/" aria-label={appConfig.appName} className={className}>
-      <span className="flex items-center gap-2 font-bold tracking-tight">
-        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-secondary text-white shadow-lg shadow-primary/30">
-          <Download className="h-5 w-5" />
-        </span>
+      <span className="flex items-center gap-2.5 font-bold tracking-tight">
+        <img
+          src="/logo-icon.jpg"
+          alt={appConfig.appName}
+          className="h-10 w-10 rounded-2xl object-cover shadow-lg shadow-primary/20"
+        />
         <span className="text-xl">{appConfig.appName}</span>
       </span>
     </Link>

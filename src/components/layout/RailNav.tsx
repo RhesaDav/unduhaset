@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { LogOut, PanelLeftClose, PanelLeftOpen, Sparkles } from 'lucide-react';
+import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 import { appConfig } from '@/config/env';
@@ -52,10 +52,10 @@ export function RailNav({ pinned, onTogglePin }: RailNavProps) {
       <div className="flex h-16 items-center gap-3 overflow-hidden px-4">
         <Link
           to="/dashboard"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm shadow-primary/20"
           aria-label={appConfig.appName}
         >
-          <Sparkles className="h-4.5 w-4.5" />
+          <img src="/logo-icon.jpg" alt={appConfig.appName} className="h-full w-full object-cover" />
         </Link>
         <div
           className={cn(
