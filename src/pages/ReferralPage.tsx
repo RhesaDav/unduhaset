@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, Copy, Gift, Link2, MessageCircle, Sparkles, Users } from 'lucide-react';
+import { Check, Copy, Gift, Link2, MessageCircle, Sparkles, Users, Clock, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -31,16 +31,8 @@ export function ReferralPage() {
     window.setTimeout(() => setCopied(false), 1800);
   };
 
-  const shareIncentive = data
-    ? data.isPartner
-      ? data.program.newMemberBonusCredits > 0
-        ? ` Member baru mendapat ${data.program.newMemberBonusCredits} point setelah aktif.`
-        : ''
-      : data.program.newMemberBonusCredits > 0 && data.program.memberReferrerBonusCredits > 0
-        ? ` Kita berdua mendapat bonus setelah unduhan pertama berhasil.`
-        : data.program.newMemberBonusCredits > 0
-          ? ` Kamu mendapat bonus setelah unduhan pertama berhasil.`
-          : ''
+  const shareIncentive = data?.program.isActive
+    ? ` Top up pertama minimal ${`Rp${data.program.minFirstTopupRupiah.toLocaleString('id-ID')}`} dapat bonus ${data.program.firstTopupBonusPct}% kredit!`
     : '';
   const shareText = data
     ? `Download aset digital di ${appConfig.appName} — daftar melalui link saya.${shareIncentive} ${referralLink}`
@@ -71,8 +63,8 @@ export function ReferralPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Referral"
-        title={data.isPartner ? 'Program Partner' : 'Ajak teman'}
-        description="Ajak teman bergabung. Bonus diberikan setelah syarat top up dan unduhan berhasil terpenuhi."
+        title="Ajak teman"
+        description="Ajak teman bergabung. Bonus kredit diberikan otomatis saat top up lunas."
         actions={
           <Badge variant={data.program.isActive ? 'success' : 'outline'}>
             {data.program.isActive ? 'Aktif' : 'Belum aktif'}
@@ -80,13 +72,26 @@ export function ReferralPage() {
         }
       />
 
-      {!data.program.isActive && (
-        <div className="rounded-xl border border-warning/25 bg-warning-soft p-4 text-sm text-warning-text">
-          Program belum diaktifkan admin. Anda tetap bisa menyalin tautan referral untuk dibagikan.
-        </div>
-      )}
-
-      <motion.div
+      {!data.program.isActive ? (
+        <Card className="border-warning/20 bg-warning-soft/30">
+          <CardContent className="pt-6">
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-warning/10 mb-4">
+                <Clock className="h-8 w-8 text-warning" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2">Program Referral Dinonaktifkan</h3>
+              <p className="text-sm text-muted-foreground max-w-md mb-4">
+                Program referral saat ini sedang dinonaktifkan oleh admin. Anda masih dapat melihat statistik referral Anda di bawah ini, namun tidak dapat membuat tautan referral baru sampai program diaktifkan kembali.
+              </p>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <AlertCircle className="h-4 w-4" />
+                <span>Silakan hubungi admin untuk informasi lebih lanjut</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <motion.div
         variants={staggerContainer}
         initial={reduceMotion ? false : 'hidden'}
         animate="show"
@@ -145,31 +150,22 @@ export function ReferralPage() {
           <StatCard
             icon={<Check className="h-5 w-5" />}
             tone="success"
-            label="Referral berhasil"
-            value={data.convertedReferralCount.toLocaleString('id-ID')}
+            label="Referral qualified"
+            value={data.qualifiedReferralCount.toLocaleString('id-ID')}
           />
           <StatCard
             icon={<Gift className="h-5 w-5" />}
             tone="warning"
-            label="Bonus selamat datang"
-            value={`${data.welcomeCreditsEarned.toLocaleString('id-ID')} kredit`}
+            label="Bonus top up pertama"
+            value={`${data.firstTopupBonusCreditsEarned.toLocaleString('id-ID')} kredit`}
           />
-          {data.isPartner ? (
-            <StatCard
-              icon={<Sparkles className="h-5 w-5" />}
-              tone="primary"
-              label="Komisi partner"
-              value={`${data.partnerCommissionCredits.toLocaleString('id-ID')} kredit`}
-              hint={`${data.partnerCommissionCount} order · ${formatRupiah(data.partnerCommissionPendingRupiah)} menuju point berikutnya`}
-            />
-          ) : (
-            <StatCard
-              icon={<Gift className="h-5 w-5" />}
-              tone="default"
-              label="Bonus ajak teman"
-              value={`${data.referralCreditsEarned.toLocaleString('id-ID')} kredit`}
-            />
-          )}
+          <StatCard
+            icon={<Sparkles className="h-5 w-5" />}
+            tone="primary"
+            label="Bonus referral masuk"
+            value={`${data.referrerBonusCreditsEarned.toLocaleString('id-ID')} kredit`}
+            hint={`${data.referrerBonusCount} top up · ${formatRupiah(data.referralBonusRemainderRupiah)} menuju kredit berikutnya`}
+          />
         </motion.div>
 
         <motion.div variants={staggerItem}>
@@ -182,13 +178,9 @@ export function ReferralPage() {
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-3">
               {[
-                'Teman mendaftar melalui tautan Anda. Atribusi tersimpan pada akun sejak pendaftaran.',
-                data.program.minimumTopupRupiah > 0
-                  ? `Setelah total top up lunas mencapai ${formatRupiah(data.program.minimumTopupRupiah)} dan satu unduhan berhasil, member baru mendapat ${data.program.newMemberBonusCredits} point.`
-                  : `Setelah satu unduhan berhasil, member baru mendapat ${data.program.newMemberBonusCredits} point.`,
-                data.isPartner
-                  ? `Anda mendapat komisi ${data.program.merchantCommissionPct}% dari unduhan sukses referral selama ${data.program.merchantAttributionDays === 0 ? 'tanpa batas waktu' : `${data.program.merchantAttributionDays} hari sejak pendaftaran`}. Sisa komisi rupiah diakumulasikan sampai cukup menjadi point.`
-                  : `Anda mendapat ${data.program.memberReferrerBonusCredits} point setelah teman memenuhi syarat aktivasi.`,
+                'Teman mendaftar melalui tautan Anda. Kode referral hanya dapat digunakan saat pendaftaran.',
+                `Top up pertama teman minimal ${formatRupiah(data.program.minFirstTopupRupiah)} otomatis memberi teman bonus ${data.program.firstTopupBonusPct}% kredit (tidak bisa digabung kode promo). Jika kurang dari minimum, status referral gagal permanen.`,
+                `Setelah teman qualified, Anda mendapat bonus ${data.program.referrerTopupPct}% kredit dari setiap top up berikutnya. Sisa pembulatan rupiah diakumulasikan otomatis.`,
               ].map((text, index) => (
                 <div key={index} className="rounded-xl border border-border/80 bg-muted/30 p-4">
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-soft-foreground">
@@ -201,15 +193,8 @@ export function ReferralPage() {
           </Card>
         </motion.div>
 
-        {data.isPartner && (
-          <motion.div variants={staggerItem}>
-            <div className="rounded-xl border border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
-              Komisi saat ini dicatat sebagai kredit di dompet partner, belum berupa pembayaran
-              tunai.
-            </div>
-          </motion.div>
-        )}
       </motion.div>
+      )}
     </div>
   );
 }

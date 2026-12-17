@@ -166,7 +166,7 @@ export const ROUTE_TITLES: Record<string, { title: string; description: string }
   },
   '/admin/support': {
     title: 'Inbox bantuan',
-    description: 'Balas percakapan member dan merchant.',
+    description: 'Balas percakapan member.',
   },
   '/admin/config': {
     title: 'Pengaturan aplikasi',

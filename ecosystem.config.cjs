@@ -12,6 +12,8 @@
  *   Naikkan ke lebih dari 1 hanya setelah rate limiter dipindah ke Redis.
  * - NODE_ENV=production di sini menang atas isi .env (dotenv tidak menimpa
  *   environment yang sudah ada), jadi pastikan sisa variabel ada di .env root.
+ * - Jika PM2 tidak menemukan `bun` (ENOENT), jalankan dengan path absolut:
+ *   BUN_BIN="$(which bun)" pm2 start ecosystem.config.cjs --env production
  */
 const path = require('node:path');
 
@@ -21,7 +23,7 @@ module.exports = {
       name: 'unduhaset-api',
       cwd: __dirname,
       script: 'server/index.ts',
-      interpreter: 'bun',
+      interpreter: process.env.BUN_BIN || 'bun',
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,

@@ -109,16 +109,6 @@ describe('promoCodeSchema', () => {
     expect(parsed.productId).toBe('prod_1');
     expect(parsed.isActive).toBeUndefined();
   });
-
-  it('accepts the first-top-up bonus type without a product', () => {
-    const parsed = promoCodeSchema.parse({
-      code: 'awal',
-      type: 'FIRST_TOPUP_BONUS',
-      value: 25,
-    });
-    expect(parsed.type).toBe('FIRST_TOPUP_BONUS');
-    expect(parsed.productId).toBeUndefined();
-  });
 });
 
 type FakePromo = {

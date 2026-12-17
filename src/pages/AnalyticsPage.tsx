@@ -104,7 +104,7 @@ export function AnalyticsPage() {
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold">
-                    {data.summary.partnerCommissionCredits.toLocaleString('id-ID')} kredit
+                    {data.summary.referralBonusCredits.toLocaleString('id-ID')} kredit
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Dari {data.summary.ordersCount} transaksi referral
@@ -164,7 +164,7 @@ export function AnalyticsPage() {
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {data.scope === 'admin'
-                    ? `${data.summary.payingUsersCount} user bayar · Komisi ${data.summary.partnerCommissionCredits.toLocaleString('id-ID')} kredit`
+                    ? `${data.summary.payingUsersCount} user bayar · Bonus referral ${data.summary.referralBonusCredits.toLocaleString('id-ID')} kredit`
                     : 'Total order menghasilkan komisi'}
                 </p>
               </CardContent>

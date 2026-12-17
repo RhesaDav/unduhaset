@@ -73,7 +73,6 @@ function groupPermissions<T extends { name: string }>(permissions: T[]) {
 
 function roleLabel(name: string) {
   if (name === 'admin') return 'Administrator';
-  if (name === 'merchant') return 'Partner / Merchant';
   if (name === 'member') return 'Member';
   return name.replace(/[-_]/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

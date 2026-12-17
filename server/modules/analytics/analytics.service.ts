@@ -22,7 +22,7 @@ export async function getAdminAnalytics(range: AnalyticsRange) {
     expiredOrCancelledCount,
     readyOrders,
     topupTransactions,
-    partnerCommissions,
+    referralBonusRewards,
     newUsersCount,
     payingUsersGroup,
     topSourcesRaw,
@@ -63,9 +63,9 @@ export async function getAdminAnalytics(range: AnalyticsRange) {
       select: { amount: true, paidAt: true, createdAt: true },
       orderBy: { paidAt: 'asc' },
     }),
-    prisma.partnerCommission.aggregate({
+    prisma.referralTopupReward.aggregate({
       where: dateFilter ? { createdAt: dateFilter } : undefined,
-      _sum: { commissionCredits: true },
+      _sum: { bonusCredits: true },
       _count: { id: true },
     }),
     prisma.user.count({
@@ -119,7 +119,7 @@ export async function getAdminAnalytics(range: AnalyticsRange) {
       conversionRate,
       creditsUsed: readyOrders._sum.priceCredits ?? 0,
       ordersCount: readyOrders._count.id,
-      partnerCommissionCredits: partnerCommissions._sum.commissionCredits ?? 0,
+      referralBonusCredits: referralBonusRewards._sum.bonusCredits ?? 0,
       newUsersCount,
       payingUsersCount: payingUsersGroup.length,
     },
@@ -129,63 +129,5 @@ export async function getAdminAnalytics(range: AnalyticsRange) {
       ordersCount: s._count.id,
       creditsUsed: s._sum.priceCredits ?? 0,
     })),
-  };
-}
-
-export async function getMerchantAnalytics(userId: string, range: AnalyticsRange) {
-  const startDate = getStartDate(range);
-  const dateFilter = startDate ? { gte: startDate } : undefined;
-
-  const [referralsCount, commissions, commissionList] = await Promise.all([
-    prisma.user.count({
-      where: {
-        referredByUserId: userId,
-        ...(dateFilter ? { createdAt: dateFilter } : {}),
-      },
-    }),
-    prisma.partnerCommission.aggregate({
-      where: {
-        partnerUserId: userId,
-        ...(dateFilter ? { createdAt: dateFilter } : {}),
-      },
-      _sum: { commissionCredits: true },
-      _count: true,
-    }),
-    prisma.partnerCommission.findMany({
-      where: {
-        partnerUserId: userId,
-        ...(dateFilter ? { createdAt: dateFilter } : {}),
-      },
-      select: { commissionCredits: true, createdAt: true },
-      orderBy: { createdAt: 'asc' },
-    }),
-  ]);
-
-  const dailyMap = new Map<string, { date: string; amount: number; count: number }>();
-  for (const item of commissionList) {
-    const key = item.createdAt.toISOString().slice(0, 10);
-    const existing = dailyMap.get(key) ?? { date: key, amount: 0, count: 0 };
-    existing.amount += item.commissionCredits;
-    existing.count += 1;
-    dailyMap.set(key, existing);
-  }
-
-  return {
-    scope: 'merchant' as const,
-    range,
-    summary: {
-      qrisRevenue: 0,
-      paidTopupCount: 0,
-      pendingTopupCount: 0,
-      averageTopup: 0,
-      conversionRate: 0,
-      creditsUsed: 0,
-      ordersCount: commissions._count,
-      partnerCommissionCredits: commissions._sum?.commissionCredits ?? 0,
-      newUsersCount: referralsCount,
-      payingUsersCount: commissions._count,
-    },
-    dailyRevenue: Array.from(dailyMap.values()).slice(-14),
-    topSources: [],
   };
 }

@@ -442,7 +442,6 @@ export function PromoCodesSection() {
               >
                 <option value="BONUS_CREDITS">{PROMO_TYPE_LABEL.BONUS_CREDITS}</option>
                 <option value="PERCENT">{PROMO_TYPE_LABEL.PERCENT}</option>
-                <option value="FIRST_TOPUP_BONUS">{PROMO_TYPE_LABEL.FIRST_TOPUP_BONUS}</option>
                 <option value="PRODUCT_FREE">{PROMO_TYPE_LABEL.PRODUCT_FREE}</option>
                 <option value="PRODUCT_PERCENT">{PROMO_TYPE_LABEL.PRODUCT_PERCENT}</option>
               </Select>

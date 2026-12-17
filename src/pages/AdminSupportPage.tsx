@@ -43,7 +43,6 @@ function formatTime(value: string) {
 }
 
 function roleVariant(role: string): 'default' | 'secondary' | 'outline' | 'success' {
-  if (role === 'merchant') return 'secondary';
   if (role === 'admin') return 'success';
   return 'outline';
 }
@@ -180,7 +179,7 @@ export function AdminSupportPage() {
       <PageHeader
         eyebrow="Customer service"
         title="Inbox bantuan"
-        description="Satu kotak masuk bersama untuk semua percakapan member dan merchant."
+        description="Satu kotak masuk bersama untuk semua percakapan member."
         actions={
           <Badge variant={unread > 0 ? 'default' : 'outline'} className="h-8 px-3 text-sm">
             <Inbox className="h-4 w-4" /> {unread} belum dibaca

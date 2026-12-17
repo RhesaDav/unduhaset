@@ -24,7 +24,7 @@ function benefitLabel(promo: ClaimedDownloadPromo) {
 }
 
 /**
- * Download promos the member (and merchant, who shares member permissions) has
+ * Download promos the member has
  * already claimed. A promo only appears after the user types its code, so codes
  * never leak to everyone. Once claimed it applies automatically at checkout.
  */

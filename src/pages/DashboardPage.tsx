@@ -9,8 +9,6 @@ import {
   Clock3,
   Coins,
   Download,
-  Gift,
-  Handshake,
   History,
   Package,
   Sparkles,
@@ -86,15 +84,6 @@ export function DashboardPage() {
         { label: 'Tagihan pending', value: fmt(stats.pendingTopups ?? 0), hint: 'Menunggu pembayaran', icon: Clock3, tone: 'warning' },
         { label: 'Promo aktif', value: fmt(stats.activePromos ?? 0), hint: 'Kode promo berjalan', icon: TicketPercent, tone: 'default' },
         { label: 'Klaim hari ini', value: fmt(stats.claimsToday ?? 0), hint: 'Hadiah harian diklaim', icon: CalendarCheck, tone: 'default' },
-      );
-    } else if (stats.role === 'merchant') {
-      statCards.push(
-        { label: 'Unduhan saya', value: fmt(stats.totalDownloads), hint: 'Total pesanan selesai', icon: Package, tone: 'primary' },
-        { label: 'Kredit terpakai', value: fmt(stats.creditsSpent), hint: 'Untuk pembelian aset', icon: Coins, tone: 'default' },
-        { label: 'Total top up', value: fmt(stats.creditsToppedUp), hint: 'Kredit dari QRIS', icon: Wallet, tone: 'success' },
-        { label: 'Komisi partner', value: fmt(stats.partnerCommissionCredits ?? 0), hint: `${fmt(stats.partnerCommissionCount ?? 0)} transaksi`, icon: Handshake, tone: 'warning' },
-        { label: 'Bonus referral', value: fmt(stats.referralCreditsEarned ?? 0), hint: 'Dari referral berhasil', icon: Gift, tone: 'success' },
-        { label: 'Referral', value: fmt(stats.referralCount), hint: 'Pengguna diundang', icon: Users, tone: 'default' },
       );
     } else {
       statCards.push(

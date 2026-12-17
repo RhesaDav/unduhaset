@@ -7,7 +7,11 @@ import {
   publishNotifications,
 } from '@server/modules/notifications/notifications.service';
 import { applyPromoRedemption, resolvePromoForTopup } from '@server/modules/promos/promos.service';
-import { evaluateReferralActivation } from '@server/modules/referrals/referrals.service';
+import {
+  evaluateReferralTopupReward,
+  getReferralProgramSetting,
+} from '@server/modules/referrals/referrals.service';
+import { markBundlePurchasePaid } from '@server/modules/bundles/bundles.service';
 import { AppError } from '@server/utils/AppError';
 import {
   cancelQrisInvoice,
@@ -111,7 +115,11 @@ async function markTopupPaid(topupId: string, paidAtStr?: string | null) {
       }),
     );
 
-    await evaluateReferralActivation(tx, topup.userId, outbox);
+    const creditSetting = await tx.creditSetting.findUnique({ where: { id: 'default' } });
+    const rupiahPerCredit =
+      creditSetting?.rupiahPerCredit ??
+      (updatedTopup.credits > 0 ? Math.floor(updatedTopup.amount / updatedTopup.credits) : 100);
+    await evaluateReferralTopupReward(tx, updatedTopup.id, rupiahPerCredit, outbox);
 
     return updatedTopup;
   });
@@ -137,6 +145,33 @@ export async function createTopup(userId: string, amount: number, promoCode?: st
       'Masih ada tagihan QRIS yang menunggu pembayaran. Selesaikan atau batalkan dulu.',
       429,
     );
+  }
+  if (promoCode?.trim()) {
+    const [refSetting, refUser, paidCount] = await Promise.all([
+      getReferralProgramSetting(),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          referredByUserId: true,
+          referralQualifiedAt: true,
+          referralDisqualifiedAt: true,
+        },
+      }),
+      prisma.topupTransaction.count({ where: { userId, status: TopupStatus.PAID } }),
+    ]);
+    if (
+      refSetting.isActive &&
+      refUser?.referredByUserId &&
+      !refUser.referralQualifiedAt &&
+      !refUser.referralDisqualifiedAt &&
+      paidCount === 0 &&
+      amount >= refSetting.minFirstTopupRupiah
+    ) {
+      throw new AppError(
+        'Kode promo tidak dapat digabung dengan bonus referral top up pertama.',
+        400,
+      );
+    }
   }
   const promo = promoCode?.trim() ? await resolvePromoForTopup(userId, promoCode, amount) : null;
   const chargeAmount = promo?.chargeAmount ?? amount;
@@ -362,6 +397,13 @@ export async function processTopupWebhook(payload: {
       ],
     },
   });
+
+  if (payload.order_id?.startsWith('BUNDLE-')) {
+    if (payload.status === 'paid' || payload.event === 'invoice.paid') {
+      return markBundlePurchasePaid(payload.id ?? '', payload.order_id);
+    }
+    return null;
+  }
 
   if (!topup) {
     return null;
