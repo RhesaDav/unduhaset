@@ -13,6 +13,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
+import { LogoMark } from '@/components/brand/Logo';
 import { useTheme, type ThemeMode } from '@/components/theme/ThemeProvider';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
@@ -77,10 +78,10 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
       <button
         type="button"
         onClick={onOpenMobileMenu}
-        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card shadow-sm lg:hidden"
+        className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-card shadow-sm lg:hidden"
         aria-label="Buka menu"
       >
-        <img src="/logo-icon.jpg" alt={appConfig.appName} className="h-full w-full object-cover" />
+        <LogoMark className="h-9 w-9" />
       </button>
 
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">

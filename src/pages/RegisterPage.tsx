@@ -83,7 +83,7 @@ export function RegisterPage() {
   return (
     <AuthShell
       title="Buat akun baru"
-      description="Daftar gratis dan mulai belanja aset digital di marketplace #1 Indonesia."
+      description="Daftar gratis untuk mulai mengunduh aset digital dengan kredit."
       footer={
         <>
           Sudah punya akun?{' '}
@@ -183,6 +183,18 @@ export function RegisterPage() {
             'Daftar'
           )}
         </Button>
+
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          Dengan mendaftar, kamu menyetujui{' '}
+          <Link to="/syarat-ketentuan" className="font-medium text-primary hover:underline">
+            Syarat &amp; Ketentuan
+          </Link>{' '}
+          dan{' '}
+          <Link to="/kebijakan-privasi" className="font-medium text-primary hover:underline">
+            Kebijakan Privasi
+          </Link>
+          .
+        </p>
       </form>
     </AuthShell>
   );

@@ -1,104 +1,148 @@
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Coins, Download, Gift, QrCode, Sparkles, Star, Clock } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  ArrowRight,
+  Camera,
+  Clock,
+  Coins,
+  Gift,
+  Image as ImageIcon,
+  Layers,
+  Link2,
+  Palette,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Target,
+  UserPlus,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import { Logo } from '@/components/brand/Logo';
+import { PublicFooter } from '@/components/layout/PublicFooter';
 import { Button } from '@/components/ui/button';
 import { PublicProductPriceList } from '@/components/products/PublicProductPriceList';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
-import { appConfig } from '@/config/env';
 import { cn } from '@/lib/utils';
 
-const SOURCE_CARDS = [
+interface SourceCard {
+  name: string;
+  icon: LucideIcon;
+  category: string;
+  color: string;
+}
+
+const SOURCE_CARDS: SourceCard[] = [
   {
     name: 'Freepik',
-    icon: '🎨',
-    count: '10M+',
-    color: 'from-blue-400 to-blue-600',
+    icon: Palette,
+    category: 'Desain, vektor & ilustrasi',
+    color: 'from-sky-500 to-blue-700',
   },
   {
     name: 'Shutterstock',
-    icon: '📸',
-    count: '400M+',
-    color: 'from-red-400 to-red-600',
+    icon: Camera,
+    category: 'Foto stok & media',
+    color: 'from-rose-500 to-red-700',
   },
   {
     name: 'Envato',
-    icon: '✨',
-    count: '50M+',
-    color: 'from-green-400 to-green-600',
+    icon: Layers,
+    category: 'Template & aset kreatif',
+    color: 'from-emerald-500 to-green-700',
   },
   {
     name: 'Adobe Stock',
-    icon: '🎯',
-    count: '300M+',
-    color: 'from-orange-400 to-orange-600',
+    icon: Target,
+    category: 'Foto, vektor & template',
+    color: 'from-orange-500 to-amber-700',
   },
   {
     name: 'Pexels',
-    icon: '🌅',
-    count: '3M+',
-    color: 'from-purple-400 to-purple-600',
+    icon: Sun,
+    category: 'Foto stok gratis',
+    color: 'from-violet-500 to-purple-700',
   },
   {
     name: 'Unsplash',
-    icon: '🏞️',
-    count: '5M+',
-    color: 'from-pink-400 to-pink-600',
+    icon: ImageIcon,
+    category: 'Foto stok gratis',
+    color: 'from-pink-500 to-fuchsia-700',
   },
 ];
 
 const FEATURE_CARDS = [
   {
-    icon: Download,
-    title: 'Unduh Instan',
+    icon: Link2,
+    title: 'Satu Alur Unduh',
     description:
-      'Aset langsung tersedia detik setelah pesanan diproses. Tidak perlu menunggu berlama-lama.',
-    badge: 'Populer',
+      'Tempel tautan aset, cek harga, konfirmasi pesanan, lalu unduh. Setiap langkahnya jelas dan bisa dipantau.',
+    badge: 'Praktis',
     badgeColor: 'bg-primary-soft text-primary-soft-foreground',
   },
   {
     icon: QrCode,
     title: 'Top Up QRIS',
     description:
-      'Isi saldo 24/7 dengan QRIS. Saldo masuk otomatis setelah pembayaran diverifikasi.',
-    badge: 'Otomatis',
+      'Isi saldo lewat QRIS kapan pun dibutuhkan. Saldo bertambah setelah pembayaran terverifikasi.',
+    badge: 'QRIS',
     badgeColor: 'bg-accent-soft text-accent-foreground',
   },
   {
     icon: Coins,
     title: 'Harga Transparan',
-    description: 'Semua produk dalam kredit. Tidak ada biaya tersembunyi atau langganan wajib.',
+    description:
+      'Biaya kredit tampil sebelum pesanan dibuat. Tidak ada biaya tersembunyi atau langganan wajib.',
     badge: 'Jelas',
     badgeColor: 'bg-secondary-soft text-secondary-foreground',
   },
   {
     icon: Gift,
     title: 'Program Referral',
-    description: 'Undang teman dan dapatkan kredit bonus untuk setiap pendaftaran yang berhasil.',
-    badge: 'Bonus',
+    description:
+      'Bagikan kode ajakan ke teman. Bonus kredit diberikan sesuai ketentuan program yang berlaku.',
+    badge: 'Opsional',
     badgeColor: 'bg-primary-soft text-primary-soft-foreground',
   },
 ];
 
 const STATS = [
-  { icon: Download, value: '1M+', label: 'Unduhan' },
-  { icon: Clock, value: '24/7', label: 'Tersedia' },
-  { icon: Star, value: '4.9', label: 'Rating' },
+  { icon: QrCode, value: 'QRIS', label: 'Top up saldo' },
+  { icon: Coins, value: 'Kredit', label: 'Harga jelas di awal' },
+  { icon: Clock, value: 'Riwayat', label: 'Unduhan tercatat' },
 ];
 
-function Logo({ className }: { className?: string }) {
-  return (
-    <Link to="/" aria-label={appConfig.appName} className={className}>
-      <span className="flex items-center gap-2.5 font-bold tracking-tight">
-        <img
-          src="/logo-icon.jpg"
-          alt={appConfig.appName}
-          className="h-10 w-10 rounded-2xl object-cover shadow-lg shadow-primary/20"
-        />
-        <span className="text-xl">{appConfig.appName}</span>
-      </span>
-    </Link>
-  );
-}
+const HOW_IT_WORKS = [
+  {
+    icon: UserPlus,
+    step: '01',
+    title: 'Daftar & masuk',
+    description: 'Buat akun gratis dengan email, tanpa perlu kartu kredit.',
+  },
+  {
+    icon: Wallet,
+    step: '02',
+    title: 'Isi saldo via QRIS',
+    description:
+      'Buka halaman Dompet, pilih nominal, lalu pindai QRIS. Saldo masuk setelah pembayaran terverifikasi.',
+  },
+  {
+    icon: Link2,
+    step: '03',
+    title: 'Tempel tautan aset',
+    description:
+      'Buka menu Unduh aset, tempel tautan aset, lalu klik Cek harga untuk melihat opsi dan biayanya.',
+  },
+  {
+    icon: ArrowDownToLine,
+    step: '04',
+    title: 'Konfirmasi & unduh',
+    description:
+      'Pilih opsi, konfirmasi pesanan, dan pantau tautan hasil unduhan di halaman Riwayat unduhan.',
+  },
+];
 
 function ScrollCard({ children, className }: { children: React.ReactNode; className?: string }) {
   const reduceMotion = useReducedMotion();
@@ -109,7 +153,7 @@ function ScrollCard({ children, className }: { children: React.ReactNode; classN
       viewport={{ once: true, margin: '-50px' }}
       transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
       className={cn(
-        'flex-shrink-0 w-72 h-96 rounded-3xl p-6 flex flex-col justify-end relative overflow-hidden',
+        'flex h-80 w-72 shrink-0 flex-col justify-end overflow-hidden rounded-3xl p-6 relative',
         className,
       )}
     >
@@ -126,10 +170,13 @@ export function LandingPage() {
       {/* Navigation */}
       <header className="sticky top-0 z-50 border-b border-border/40 glass">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <Logo className="text-foreground" />
+          <Logo />
           <nav className="hidden items-center gap-8 text-sm font-medium text-muted-foreground md:flex">
             <a href="#katalog" className="transition-colors hover:text-foreground">
-              Katalog
+              Sumber aset
+            </a>
+            <a href="#cara-kerja" className="transition-colors hover:text-foreground">
+              Cara kerja
             </a>
             <a href="#fitur" className="transition-colors hover:text-foreground">
               Fitur
@@ -153,9 +200,9 @@ export function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-20 sm:py-32">
+      <section className="relative overflow-hidden py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="text-center max-w-3xl mx-auto">
+          <div className="mx-auto max-w-3xl text-center">
             <motion.span
               initial={reduceMotion ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -163,7 +210,7 @@ export function LandingPage() {
               className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 px-4 py-2 text-sm font-medium text-muted-foreground shadow-sm"
             >
               <Sparkles className="h-4 w-4 text-primary" />
-              Marketplace aset digital #1 di Indonesia
+              Layanan unduh aset digital dengan sistem kredit
             </motion.span>
 
             <motion.h1
@@ -172,19 +219,19 @@ export function LandingPage() {
               transition={{ duration: 0.5, ease: [0.2, 0, 0, 1], delay: 0.05 }}
               className="mt-6 text-5xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl"
             >
-              Temukan aset digital
+              Unduh aset digital
               <br />
-              <span className="text-gradient">tanpa batas.</span>
+              <span className="text-gradient">tanpa ribet.</span>
             </motion.h1>
 
             <motion.p
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.2, 0, 0, 1], delay: 0.1 }}
-              className="mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl"
+              className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl"
             >
-              Ribuan aset berkualitas dari Freepik, Shutterstock, Envato, dan lebih banyak lagi.
-              Satu akun, semua kebutuhan desainmu.
+              Tempel tautan aset dari penyedia yang kamu pakai, lihat harga dalam kredit, lalu
+              unduh. Satu akun, saldo yang bisa diisi lewat QRIS.
             </motion.p>
 
             <motion.div
@@ -193,19 +240,19 @@ export function LandingPage() {
               transition={{ duration: 0.5, ease: [0.2, 0, 0, 1], delay: 0.15 }}
               className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center"
             >
-              <Button size="lg" asChild className="rounded-full text-base h-12 px-8">
+              <Button size="lg" asChild className="h-12 rounded-full px-8 text-base">
                 <Link to="/register">
                   Mulai Sekarang
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
               <Button
                 size="lg"
                 variant="outline"
                 asChild
-                className="rounded-full text-base h-12 px-8"
+                className="h-12 rounded-full px-8 text-base"
               >
-                <Link to="#katalog">Lihat Katalog</Link>
+                <a href="#cara-kerja">Lihat cara kerja</a>
               </Button>
             </motion.div>
 
@@ -213,15 +260,15 @@ export function LandingPage() {
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.2, 0, 0, 1], delay: 0.2 }}
-              className="mt-12 flex items-center justify-center gap-8"
+              className="mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-8"
             >
               {STATS.map((stat) => (
-                <div key={stat.label} className="flex items-center gap-2">
+                <div key={stat.label} className="flex items-center gap-2.5">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground">
                     <stat.icon className="h-5 w-5" />
                   </span>
                   <div className="text-left">
-                    <p className="text-lg font-bold text-foreground">{stat.value}</p>
+                    <p className="text-sm font-bold text-foreground sm:text-base">{stat.value}</p>
                     <p className="text-xs text-muted-foreground">{stat.label}</p>
                   </div>
                 </div>
@@ -231,7 +278,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Horizontal Scroll Cards - Source Catalog */}
+      {/* Source Catalog */}
       <section id="katalog" className="py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <motion.div
@@ -242,56 +289,134 @@ export function LandingPage() {
             className="mb-8"
           >
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Katalog Premium
+              Sumber aset yang didukung
             </h2>
-            <p className="mt-2 text-lg text-muted-foreground">
-              Akses ribuan aset dari penyedia terbaik di dunia
+            <p className="mt-2 max-w-2xl text-lg text-muted-foreground">
+              Satu alur unduh untuk aset dari penyedia yang biasa kamu gunakan.
             </p>
           </motion.div>
 
-          <div className="flex gap-4 overflow-x-auto pb-6 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
-            {SOURCE_CARDS.map((source) => (
-              <ScrollCard
-                key={source.name}
-                className={cn('bg-gradient-to-br', source.color, 'text-white shadow-lg')}
-              >
-                <div className="absolute top-6 right-6 text-6xl opacity-50">{source.icon}</div>
-                <div className="relative z-10">
-                  <h3 className="text-2xl font-bold">{source.name}</h3>
-                  <p className="mt-1 text-white/80">{source.count} aset</p>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    asChild
-                    className="mt-4 bg-white/20 hover:bg-white/30 text-white border-0 rounded-full"
+          <div className="scrollbar-hide -mx-4 flex gap-4 overflow-x-auto px-4 pb-6 sm:mx-0 sm:px-0">
+            {SOURCE_CARDS.map((source) => {
+              const Icon = source.icon;
+              return (
+                <ScrollCard
+                  key={source.name}
+                  className={cn('bg-gradient-to-br', source.color, 'text-white shadow-lg')}
+                >
+                  <div
+                    aria-hidden
+                    className="absolute right-5 top-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20"
                   >
-                    <Link to="/register">
-                      Jelajahi
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </Link>
-                  </Button>
-                </div>
-              </ScrollCard>
-            ))}
+                    <Icon className="h-8 w-8" />
+                  </div>
+                  <div className="relative z-10">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/75">
+                      Sumber aset
+                    </p>
+                    <h3 className="mt-1.5 text-2xl font-bold">{source.name}</h3>
+                    <p className="mt-1 text-sm text-white/85">{source.category}</p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      asChild
+                      className="mt-4 rounded-full border-0 bg-white/20 text-white hover:bg-white/30"
+                    >
+                      <Link to="/register">
+                        Mulai unduh
+                        <ArrowRight className="ml-2 h-4 w-4" />
+                      </Link>
+                    </Button>
+                  </div>
+                </ScrollCard>
+              );
+            })}
           </div>
+
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Nama dan merek penyedia adalah milik pemiliknya masing-masing. Ketersediaan aset serta
+            hak penggunaannya mengikuti lisensi dan ketentuan setiap penyedia.
+          </p>
         </div>
       </section>
 
-      {/* Feature Cards Grid */}
-      <section id="fitur" className="py-16 sm:py-24 bg-muted/30">
+      {/* How it works */}
+      <section id="cara-kerja" className="py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
-            className="mb-12 text-center max-w-2xl mx-auto"
+            className="mx-auto mb-12 max-w-2xl text-center"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              Cara kerja
+            </p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Dari tautan ke unduhan dalam 4 langkah
+            </h2>
+            <p className="mt-2 text-lg text-muted-foreground">
+              Semua biaya ditampilkan sebelum kamu mengonfirmasi pesanan.
+            </p>
+          </motion.div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {HOW_IT_WORKS.map((item, index) => {
+              const Icon = item.icon;
+              return (
+                <motion.div
+                  key={item.step}
+                  initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, ease: [0.2, 0, 0, 1], delay: index * 0.08 }}
+                  className="relative flex h-full flex-col rounded-3xl border border-border bg-card p-6 shadow-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-foreground">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="font-mono text-xs font-semibold tracking-widest text-muted-foreground/70">
+                      {item.step}
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {item.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 flex flex-col items-center justify-between gap-3 rounded-2xl border border-border bg-card/70 px-5 py-4 text-sm text-muted-foreground sm:flex-row">
+            <p className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+              Kredit hanya dipotong setelah kamu mengonfirmasi pesanan dengan harga yang tampil.
+            </p>
+            <a href="#harga" className="font-semibold text-primary hover:underline">
+              Lihat daftar harga
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Feature Cards Grid */}
+      <section id="fitur" className="bg-muted/30 py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
+            className="mx-auto mb-12 max-w-2xl text-center"
           >
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               Kenapa Unduh Aset?
             </h2>
             <p className="mt-2 text-lg text-muted-foreground">
-              Dirancang untuk desainer modern yang butuh cepat dan hemat
+              Dirancang untuk desainer dan kreator yang butuh proses jelas dan hemat waktu
             </p>
           </motion.div>
 
@@ -307,14 +432,14 @@ export function LandingPage() {
                   transition={{ duration: 0.4, ease: [0.2, 0, 0, 1], delay: index * 0.1 }}
                   className="group"
                 >
-                  <div className="h-full rounded-3xl border border-border bg-card p-6 shadow-sm transition-all hover:shadow-md hover:-translate-y-1">
-                    <div className="flex items-start justify-between mb-4">
+                  <div className="h-full rounded-3xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md">
+                    <div className="mb-4 flex items-start justify-between">
                       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary-soft-foreground transition-transform group-hover:scale-110">
                         <Icon className="h-6 w-6" />
                       </span>
                       <span
                         className={cn(
-                          'text-xs font-semibold px-3 py-1 rounded-full',
+                          'rounded-full px-3 py-1 text-xs font-semibold',
                           feature.badgeColor,
                         )}
                       >
@@ -341,7 +466,7 @@ export function LandingPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4, ease: [0.2, 0, 0, 1] }}
-            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-secondary to-accent p-8 sm:p-12 text-center text-white"
+            className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-secondary to-accent p-8 text-center text-white sm:p-12"
           >
             <div
               aria-hidden
@@ -349,19 +474,19 @@ export function LandingPage() {
             />
             <div className="relative z-10">
               <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Siap memulai?</h2>
-              <p className="mt-4 text-lg text-white/90 max-w-2xl mx-auto">
-                Daftar gratis dan dapatkan kredit bonus untuk memulai. Tidak perlu kartu kredit,
-                tidak ada langganan wajib.
+              <p className="mx-auto mt-4 max-w-2xl text-lg text-white/90">
+                Daftar gratis, isi saldo sesuai kebutuhan, dan unduh aset saat kamu membutuhkannya.
+                Tanpa kartu kredit dan tanpa langganan wajib.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <Button
                   size="lg"
                   asChild
-                  className="rounded-full text-base h-12 px-8 bg-white text-primary hover:bg-white/90"
+                  className="h-12 rounded-full bg-white px-8 text-base text-primary hover:bg-white/90"
                 >
                   <Link to="/register">
                     Daftar Sekarang
-                    <ArrowRight className="h-4 w-4 ml-2" />
+                    <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
                 <PublicProductPriceList
@@ -375,17 +500,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-border/40 py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-col items-center gap-4 text-center text-sm text-muted-foreground">
-            <Logo className="text-foreground" />
-            <p>
-              © {new Date().getFullYear()} {appConfig.appName}. Semua hak dilindungi.
-            </p>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

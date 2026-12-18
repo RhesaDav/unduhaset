@@ -7,6 +7,12 @@ import { RealtimeProvider } from '@/components/realtime/RealtimeProvider';
 import { LandingPage } from '@/pages/LandingPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { HelpPage } from '@/pages/HelpPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
+import { TermsPage } from '@/pages/legal/TermsPage';
+import { PrivacyPage } from '@/pages/legal/PrivacyPage';
+import { RefundPage } from '@/pages/legal/RefundPage';
 
 const DashboardPage = lazy(() =>
   import('@/pages/DashboardPage').then((module) => ({ default: module.DashboardPage })),
@@ -74,6 +80,11 @@ export function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/lupa-password" element={<ForgotPasswordPage />} />
+            <Route path="/bantuan" element={<HelpPage />} />
+            <Route path="/syarat-ketentuan" element={<TermsPage />} />
+            <Route path="/kebijakan-privasi" element={<PrivacyPage />} />
+            <Route path="/kebijakan-refund" element={<RefundPage />} />
 
             <Route
               element={
@@ -205,7 +216,7 @@ export function App() {
               />
             </Route>
 
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
       </RealtimeProvider>
