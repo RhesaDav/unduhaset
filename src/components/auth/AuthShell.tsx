@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, Check, Sparkles } from 'lucide-react';
+import { Logo, LogoMark } from '@/components/brand/Logo';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { appConfig } from '@/config/env';
 
@@ -13,9 +14,9 @@ interface AuthShellProps {
 }
 
 const HIGHLIGHTS = [
-  'Marketplace aset digital #1 di Indonesia',
-  'Top up kredit QRIS 24/7 otomatis',
-  'Ribuan aset dari Freepik, Shutterstock, Envato',
+  'Unduh aset digital dengan sistem kredit prabayar',
+  'Top up saldo QRIS, masuk otomatis setelah terverifikasi',
+  'Harga tampil sebelum pesanan dikonfirmasi',
 ];
 
 export function AuthShell({ title, description, children, footer }: AuthShellProps) {
@@ -23,31 +24,35 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
 
   return (
     <div className="grid min-h-screen bg-background lg:grid-cols-[1.05fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-[#1e1b4b] p-12 text-white lg:flex lg:flex-col">
+      <aside className="relative hidden overflow-hidden bg-[#1f1a2e] p-12 text-white lg:flex lg:flex-col">
         <div
           aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(80rem_50rem_at_20%_-10%,rgba(99,102,241,0.55),transparent_60%),radial-gradient(60rem_40rem_at_110%_110%,rgba(168,85,247,0.4),transparent_55%)]"
+          className="absolute inset-0 bg-[radial-gradient(80rem_50rem_at_20%_-10%,rgba(141,93,243,0.55),transparent_60%),radial-gradient(60rem_40rem_at_110%_110%,rgba(253,163,162,0.4),transparent_55%)]"
         />
         <motion.div
           aria-hidden
           animate={reduceMotion ? undefined : { x: [0, 40, 0], y: [0, -30, 0] }}
           transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -left-24 top-1/3 h-80 w-80 rounded-full bg-indigo-400/30 blur-3xl"
+          className="pointer-events-none absolute -left-24 top-1/3 h-80 w-80 rounded-full bg-brand-violet/30 blur-3xl"
         />
         <motion.div
           aria-hidden
           animate={reduceMotion ? undefined : { x: [0, -30, 0], y: [0, 40, 0] }}
           transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-fuchsia-400/25 blur-3xl"
+          className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-secondary/25 blur-3xl"
         />
 
-        <Link to="/" className="relative flex w-fit items-center gap-2.5 transition-opacity hover:opacity-90">
-          <img
-            src="/logo-icon.jpg"
-            alt={appConfig.appName}
-            className="h-10 w-10 rounded-xl object-cover shadow-sm"
-          />
-          <span className="text-lg font-bold tracking-tight">{appConfig.appName}</span>
+        <Link
+          to="/"
+          className="relative flex w-fit items-center gap-3 font-extrabold leading-none tracking-tight transition-opacity hover:opacity-90"
+        >
+          <LogoMark className="h-14 w-14 shrink-0" />
+          <span className="text-base text-white">
+            {appConfig.appName.split(' ')[0]}{' '}
+            <span className="text-[#c4b5fd]">
+              {appConfig.appName.split(' ').slice(1).join(' ')}
+            </span>
+          </span>
         </Link>
 
         <div className="relative mt-auto max-w-md space-y-6">
@@ -56,14 +61,15 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
             Marketplace aset digital
           </span>
           <h2 className="text-3xl font-bold leading-tight tracking-tight">
-            Temukan aset digital tanpa batas.
+            Aset digital, satu akun.
           </h2>
-          <p className="text-sm leading-relaxed text-indigo-100/80">
-            Ribuan aset berkualitas dari penyedia terbaik. Satu akun, semua kebutuhan desainmu.
+          <p className="text-sm leading-relaxed text-white/75">
+            Tempel tautan aset, lihat harganya dalam kredit, lalu unduh. Saldo diisi lewat QRIS
+            kapan pun kamu butuh.
           </p>
           <ul className="space-y-3">
             {HIGHLIGHTS.map((item) => (
-              <li key={item} className="flex items-center gap-3 text-sm text-indigo-50/90">
+              <li key={item} className="flex items-center gap-3 text-sm text-white/85">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/15">
                   <Check className="h-3.5 w-3.5" />
                 </span>
@@ -73,24 +79,14 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
           </ul>
         </div>
 
-        <p className="relative mt-12 text-xs text-indigo-200/60">
+        <p className="relative mt-12 text-xs text-white/55">
           © {new Date().getFullYear()} {appConfig.appName}
         </p>
       </aside>
 
       <main className="relative flex min-h-screen flex-col">
         <div className="flex items-center justify-between p-5 lg:p-6">
-          <Link
-            to="/"
-            className="flex items-center gap-2 text-sm font-bold tracking-tight text-foreground lg:hidden"
-          >
-            <img
-              src="/logo-icon.jpg"
-              alt={appConfig.appName}
-              className="h-8 w-8 rounded-lg object-cover"
-            />
-            {appConfig.appName}
-          </Link>
+          <Logo size="sm" className="lg:hidden" />
           <Link
             to="/"
             className="hidden items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground lg:inline-flex"

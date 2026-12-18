@@ -61,7 +61,7 @@ export function LoginPage() {
   return (
     <AuthShell
       title="Selamat datang kembali"
-      description="Masuk ke marketplace aset digital #1 di Indonesia."
+      description="Masuk ke akun Unduh Aset untuk melanjutkan."
       footer={
         <>
           Belum punya akun?{' '}
@@ -93,7 +93,15 @@ export function LoginPage() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link
+              to="/lupa-password"
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Lupa password?
+            </Link>
+          </div>
           <div className="relative">
             <IconInput
               id="password"
@@ -126,6 +134,18 @@ export function LoginPage() {
             'Masuk'
           )}
         </Button>
+
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          Dengan masuk, kamu menyetujui{' '}
+          <Link to="/syarat-ketentuan" className="font-medium text-primary hover:underline">
+            Syarat &amp; Ketentuan
+          </Link>{' '}
+          dan{' '}
+          <Link to="/kebijakan-privasi" className="font-medium text-primary hover:underline">
+            Kebijakan Privasi
+          </Link>
+          .
+        </p>
       </form>
     </AuthShell>
   );

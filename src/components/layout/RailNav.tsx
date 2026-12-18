@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { LogoMark } from '@/components/brand/Logo';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 import { appConfig } from '@/config/env';
@@ -52,10 +53,10 @@ export function RailNav({ pinned, onTogglePin }: RailNavProps) {
       <div className="flex h-16 items-center gap-3 overflow-hidden px-4">
         <Link
           to="/dashboard"
-          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl shadow-sm shadow-primary/20"
+          className="flex h-9 w-9 shrink-0 items-center justify-center"
           aria-label={appConfig.appName}
         >
-          <img src="/logo-icon.jpg" alt={appConfig.appName} className="h-full w-full object-cover" />
+          <LogoMark className="h-9 w-9" />
         </Link>
         <div
           className={cn(

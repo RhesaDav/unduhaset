@@ -19,6 +19,9 @@
   --primary-foreground: #ffffff;
   --primary-soft: #f0e7ff;
   --primary-soft-foreground: #6c5ce7;
+
+  /* Brand lockup accent: "Aset" in public/logo.png */
+  --brand-violet: #8b5bf1;
   
   /* Secondary: Soft Peach */
   --secondary: #fca5a5;
@@ -73,6 +76,9 @@
   --primary-foreground: #ffffff;
   --primary-soft: #3d2a5c;
   --primary-soft-foreground: #c4b5fd;
+
+  /* Brand lockup accent lifted for contrast on dark surfaces */
+  --brand-violet: #a78bfa;
   
   /* Secondary: Deep Peach */
   --secondary: #fb7185;
@@ -125,6 +131,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-brand-violet: var(--brand-violet);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary-soft: var(--secondary-soft);
