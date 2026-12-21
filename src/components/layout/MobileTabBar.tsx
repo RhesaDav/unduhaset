@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
-import { MOBILE_TAB_ITEMS } from './nav-config';
+import { isNavItemActive, MOBILE_TAB_ITEMS } from './nav-config';
 
 interface MobileTabBarProps {
   onOpenMenu: () => void;
@@ -27,7 +27,7 @@ export function MobileTabBar({ onOpenMenu }: MobileTabBarProps) {
       <ul className="mx-auto flex max-w-md items-stretch justify-around px-2 py-1.5">
         {items.map((item) => {
           const Icon = item.icon;
-          const active = location.pathname === item.to;
+          const active = isNavItemActive(location.pathname, item.to);
           return (
             <li key={item.to} className="flex-1">
               <Link

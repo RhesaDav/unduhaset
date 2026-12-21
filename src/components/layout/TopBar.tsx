@@ -21,7 +21,7 @@ import { api } from '@/lib/api';
 import type { ApiResponse, WalletData } from '@/types/api';
 import { appConfig } from '@/config/env';
 import { cn } from '@/lib/utils';
-import { ROUTE_TITLES } from './nav-config';
+import { getRouteMeta } from './nav-config';
 
 interface TopBarProps {
   onOpenPalette: () => void;
@@ -49,7 +49,7 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
     staleTime: 30_000,
   });
 
-  const current = ROUTE_TITLES[location.pathname];
+  const current = getRouteMeta(location.pathname);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -72,13 +72,13 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center gap-3 px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 px-3 sm:h-20 sm:gap-3 sm:px-4 lg:px-6">
       <div className="pointer-events-none absolute inset-0 -z-10 glass border-b border-border/40" />
 
       <button
         type="button"
         onClick={onOpenMobileMenu}
-        className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-card shadow-sm lg:hidden"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm lg:hidden"
         aria-label="Buka menu"
       >
         <LogoMark className="h-9 w-9" />
@@ -97,13 +97,13 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
         </span>
       </nav>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         {canReadWallet && (
           <Link
             to="/wallet"
             title="Buka dompet kredit"
             aria-label={`Saldo ${walletQuery.data?.balance.toLocaleString('id-ID') ?? 'sedang dimuat'} kredit. Buka dompet`}
-            className="flex h-10 shrink-0 items-center gap-2 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary-soft to-secondary-soft px-3 text-sm font-semibold tabular-nums text-primary-soft-foreground shadow-sm transition-all hover:shadow-md hover:scale-105"
+            className="flex h-10 shrink-0 items-center gap-1 rounded-2xl border border-primary/30 bg-gradient-to-r from-primary-soft to-secondary-soft px-2 text-sm font-semibold tabular-nums text-primary-soft-foreground shadow-sm transition-all hover:shadow-md sm:gap-2 sm:px-3"
           >
             <Coins className="h-4 w-4 shrink-0" />
             <span>{walletQuery.data?.balance.toLocaleString('id-ID') ?? '…'}</span>
@@ -124,7 +124,9 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
           </kbd>
         </button>
 
-        <ThemeToggle compact />
+        <div className="hidden min-[420px]:block">
+          <ThemeToggle compact />
+        </div>
 
         <NotificationBell />
 
@@ -134,7 +136,7 @@ export function TopBar({ onOpenPalette, onOpenMobileMenu }: TopBarProps) {
             onClick={() => setMenuOpen((open) => !open)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex h-10 items-center gap-2 rounded-full border border-border bg-card pl-1 pr-3 text-sm shadow-sm transition-colors hover:border-input"
+            className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-1 text-sm shadow-sm transition-colors hover:border-input md:pr-3"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-[0.7rem] font-bold text-white">
               {(user?.name ?? 'AK')

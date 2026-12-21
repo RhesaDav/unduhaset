@@ -193,6 +193,57 @@ export interface TopupTransaction {
   createdAt: string;
 }
 
+export interface PublicBundleItem {
+  id: string;
+  quota: number;
+  product: { id: string; name: string };
+}
+
+export interface PublicBundle {
+  id: string;
+  name: string;
+  description: string | null;
+  priceCredits: number;
+  priceRupiah: number;
+  validDays: number | null;
+  items: PublicBundleItem[];
+}
+
+export interface BundleEntitlementItem {
+  id: string;
+  quotaTotal: number;
+  quotaUsed: number;
+  expiresAt: string | null;
+  product: { id: string; name: string };
+  bundlePurchase: { bundle: { name: string } };
+}
+
+export type BundlePurchaseStatus = 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+export type BundlePaymentMethod = 'WALLET' | 'QRIS';
+
+export interface BundlePurchase {
+  id: string;
+  orderId: string;
+  providerRef?: string | null;
+  paymentMethod: BundlePaymentMethod;
+  status: BundlePurchaseStatus;
+  priceCredits: number;
+  amountRupiah: number;
+  uniqueCode: number;
+  totalAmount: number;
+  qrisString?: string | null;
+  qrImageUrl?: string | null;
+  expiresAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  bundle: { id: string; name: string };
+}
+
+export interface QrisPurchaseResponse {
+  purchase: BundlePurchase;
+}
+
 export type PromoType =
   'BONUS_CREDITS' | 'PERCENT' | 'FIRST_TOPUP_BONUS' | 'PRODUCT_FREE' | 'PRODUCT_PERCENT';
 

@@ -5,9 +5,10 @@ import {
   createNotificationInTx,
   publishNotifications,
 } from '@server/modules/notifications/notifications.service';
-import { createQrisInvoice } from '@server/modules/wallet/qrisGateway.service';
+import { createQrisInvoice, getQrisInvoice } from '@server/modules/wallet/qrisGateway.service';
 import { AppError } from '@server/utils/AppError';
 import type { BundleInput } from './bundles.schema';
+import { fulfillmentSnapshot, fulfillmentSnapshotSchema } from './bundleSnapshot';
 
 async function getRupiahPerCredit(tx: Prisma.TransactionClient | typeof prisma = prisma): Promise<number> {
   const setting = await tx.creditSetting.findUnique({ where: { id: 'default' } });
@@ -165,6 +166,55 @@ export async function getMyBundlePurchases(userId: string) {
   });
 }
 
+export async function getMyBundlePurchaseStatus(userId: string, id: string) {
+  const purchase = await prisma.bundlePurchase.findFirst({
+    where: { id, userId },
+    include: {
+      bundle: { select: { id: true, name: true } },
+    },
+  });
+
+  if (!purchase) {
+    throw new AppError('Transaksi pembelian paket tidak ditemukan.', 404);
+  }
+
+  if (purchase.status === BundlePurchaseStatus.PENDING && purchase.providerRef) {
+    try {
+      const invoice = await getQrisInvoice(purchase.providerRef);
+      if (invoice.status === 'paid') {
+        const paid = await markBundlePurchasePaid(
+          purchase.providerRef,
+          purchase.orderId,
+        );
+        if (paid) {
+          const refreshed = await prisma.bundlePurchase.findUnique({
+            where: { id: purchase.id },
+            include: { bundle: { select: { id: true, name: true } } },
+          });
+          if (refreshed) return refreshed;
+        }
+      } else if (invoice.status === 'expired' || invoice.status === 'cancelled') {
+        const nextStatus =
+          invoice.status === 'expired'
+            ? BundlePurchaseStatus.EXPIRED
+            : BundlePurchaseStatus.CANCELLED;
+        await prisma.bundlePurchase.updateMany({
+          where: { id: purchase.id, status: BundlePurchaseStatus.PENDING },
+          data: { status: nextStatus },
+        });
+        return prisma.bundlePurchase.findUniqueOrThrow({
+          where: { id: purchase.id },
+          include: { bundle: { select: { id: true, name: true } } },
+        });
+      }
+    } catch {
+      // Return current DB state if upstream check temporarily fails
+    }
+  }
+
+  return purchase;
+}
+
 async function createEntitlementsForPurchaseInTx(
   tx: Prisma.TransactionClient,
   purchaseId: string,
@@ -210,10 +260,14 @@ export async function purchaseBundleWithWallet(userId: string, bundleId: string)
       throw new AppError('Saldo kredit tidak mencukupi untuk membeli paket ini.', 400);
     }
 
-    const updatedWallet = await tx.wallet.update({
-      where: { userId },
+    const debit = await tx.wallet.updateMany({
+      where: { userId, balance: { gte: bundle.priceCredits } },
       data: { balance: { decrement: bundle.priceCredits } },
     });
+    if (debit.count !== 1) {
+      throw new AppError('Saldo kredit tidak mencukupi untuk membeli paket ini.', 400);
+    }
+    const updatedWallet = await tx.wallet.findUniqueOrThrow({ where: { userId } });
 
     const orderId = `BUNDLE-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const created = await tx.bundlePurchase.create({
@@ -224,6 +278,7 @@ export async function purchaseBundleWithWallet(userId: string, bundleId: string)
         paymentMethod: BundlePaymentMethod.WALLET,
         status: BundlePurchaseStatus.PAID,
         priceCredits: bundle.priceCredits,
+        fulfillmentSnapshot: fulfillmentSnapshot(bundle),
         paidAt: new Date(),
       },
     });
@@ -302,6 +357,7 @@ export async function createBundleQrisInvoice(userId: string, bundleId: string) 
       paymentMethod: BundlePaymentMethod.QRIS,
       status: BundlePurchaseStatus.PENDING,
       priceCredits: bundle.priceCredits,
+      fulfillmentSnapshot: fulfillmentSnapshot(bundle),
       amountRupiah: invoice.amount,
       uniqueCode: invoice.unique_code,
       totalAmount: invoice.total_amount,
@@ -322,6 +378,10 @@ export async function markBundlePurchasePaid(providerRef: string, orderId?: stri
 
   const outbox: Notification[] = [];
   const updated = await prisma.$transaction(async (tx) => {
+    const snapshot = fulfillmentSnapshotSchema.safeParse(purchase.fulfillmentSnapshot);
+    if (!snapshot.success) {
+      throw new AppError('Rincian paket pembayaran perlu diverifikasi admin.', 409);
+    }
     const result = await tx.bundlePurchase.updateMany({
       where: { id: purchase.id, status: { not: BundlePurchaseStatus.PAID } },
       data: { status: BundlePurchaseStatus.PAID, paidAt: new Date() },
@@ -332,8 +392,8 @@ export async function markBundlePurchasePaid(providerRef: string, orderId?: stri
       tx,
       purchase.id,
       purchase.userId,
-      purchase.bundle.validDays,
-      purchase.bundle.items,
+      snapshot.data.validDays,
+      snapshot.data.items,
     );
 
     outbox.push(
@@ -341,7 +401,7 @@ export async function markBundlePurchasePaid(providerRef: string, orderId?: stri
         userId: purchase.userId,
         type: 'bundle.purchased',
         title: 'Pembayaran paket berhasil',
-        body: `Paket ${purchase.bundle.name} aktif dan kuota unduhan telah ditambahkan.`,
+        body: `Paket ${snapshot.data.name} aktif dan kuota unduhan telah ditambahkan.`,
       }),
     );
 

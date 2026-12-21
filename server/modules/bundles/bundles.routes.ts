@@ -6,6 +6,7 @@ import {
   createBundleQrisInvoice,
   deleteBundle,
   getMyBundleEntitlements,
+  getMyBundlePurchaseStatus,
   getMyBundlePurchases,
   listAdminBundles,
   listPublicBundles,
@@ -28,6 +29,11 @@ router.get('/my/entitlements', authenticate, async (req, res) => {
 router.get('/my/purchases', authenticate, async (req, res) => {
   const purchases = await getMyBundlePurchases(req.user!.id);
   res.json({ purchases });
+});
+
+router.get('/my/purchases/:id', authenticate, async (req, res) => {
+  const purchase = await getMyBundlePurchaseStatus(req.user!.id, String(req.params.id));
+  res.json({ purchase });
 });
 
 router.post('/:id/purchase', authenticate, async (req, res) => {

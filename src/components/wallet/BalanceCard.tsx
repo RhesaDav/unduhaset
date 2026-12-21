@@ -1,5 +1,6 @@
 import { ArrowDownCircle, Wallet as WalletIcon } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 function formatRupiah(amount: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -13,11 +14,17 @@ interface BalanceCardProps {
   balance?: number;
   rupiahPerCredit?: number | null;
   loading?: boolean;
+  compact?: boolean;
 }
 
-export function BalanceCard({ balance, rupiahPerCredit, loading }: BalanceCardProps) {
+export function BalanceCard({ balance, rupiahPerCredit, loading, compact }: BalanceCardProps) {
   return (
-    <div className="relative overflow-hidden rounded-xl bg-primary p-5 text-primary-foreground shadow-md shadow-primary/20">
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/20',
+        compact ? 'p-4' : 'p-5',
+      )}
+    >
       <div
         aria-hidden
         className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"
@@ -36,11 +43,16 @@ export function BalanceCard({ balance, rupiahPerCredit, loading }: BalanceCardPr
           Top up QRIS
         </span>
       </div>
-      <div className="relative mt-3">
+      <div className={cn('relative', compact ? 'mt-2' : 'mt-3')}>
         {loading ? (
-          <Skeleton className="h-9 w-32 bg-white/25" />
+          <Skeleton className={cn('w-32 bg-white/25', compact ? 'h-7' : 'h-9')} />
         ) : (
-          <p className="text-3xl font-bold tracking-tight tabular-nums">
+          <p
+            className={cn(
+              'font-bold tracking-tight tabular-nums',
+              compact ? 'text-2xl' : 'text-3xl',
+            )}
+          >
             {balance?.toLocaleString('id-ID') ?? '—'}
           </p>
         )}

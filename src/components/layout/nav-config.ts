@@ -159,6 +159,14 @@ export const ROUTE_TITLES: Record<string, { title: string; description: string }
   '/download': { title: 'Unduh aset', description: 'Tempel tautan dan unduh aset digital.' },
   '/history': { title: 'Riwayat unduhan', description: 'Semua pesanan dan tautan unduhan Anda.' },
   '/wallet': { title: 'Dompet kredit', description: 'Saldo, top up, dan mutasi kredit Anda.' },
+  '/wallet/pembayaran/topup': {
+    title: 'Pembayaran top up',
+    description: 'Selesaikan pembayaran QRIS untuk menambah saldo kredit.',
+  },
+  '/wallet/pembayaran/paket': {
+    title: 'Pembayaran paket',
+    description: 'Selesaikan pembayaran QRIS untuk mengaktifkan paket kuota.',
+  },
   '/referrals': { title: 'Referral', description: 'Bagikan kode dan dapatkan bonus kredit.' },
   '/notifications': {
     title: 'Notifikasi',
@@ -186,6 +194,18 @@ export const ROUTE_TITLES: Record<string, { title: string; description: string }
   '/users': { title: 'Pengguna', description: 'Kelola akun dan akses pengguna.' },
   '/roles': { title: 'Peran & akses', description: 'Atur peran dan izin granular.' },
 };
+
+export function isNavItemActive(pathname: string, to: string) {
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+export function getRouteMeta(pathname: string) {
+  if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
+  const match = Object.keys(ROUTE_TITLES)
+    .filter((key) => pathname.startsWith(`${key}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return match ? ROUTE_TITLES[match] : undefined;
+}
 
 export function filterNavByPermission(hasPermission: (permission: string) => boolean): NavGroup[] {
   return NAV_GROUPS.map((group) => ({
