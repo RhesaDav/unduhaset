@@ -12,8 +12,9 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardDescription, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { api, getApiErrorMessage } from '@/lib/api';
 import type { BundleEntitlementItem, PublicBundle, QrisPurchaseResponse } from '@/types/api';
 
@@ -73,21 +74,6 @@ export function MemberBundleSection() {
     },
   });
 
-  if (bundlesQuery.isLoading || entitlementsQuery.isLoading) {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Memuat paket dan kuota…
-      </p>
-    );
-  }
-  if (
-    bundles.length === 0 &&
-    entitlements.length === 0 &&
-    !bundlesQuery.isError &&
-    !entitlementsQuery.isError
-  )
-    return null;
-
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredBundles = normalizedQuery
     ? bundles.filter(
@@ -98,7 +84,7 @@ export function MemberBundleSection() {
       )
     : bundles;
 
-  const INITIAL_VISIBLE_BUNDLES = 6;
+  const INITIAL_VISIBLE_BUNDLES = 3;
   const hasMoreBundles = !normalizedQuery && filteredBundles.length > INITIAL_VISIBLE_BUNDLES;
   const visibleBundles =
     hasMoreBundles && !showAllBundles
@@ -164,7 +150,7 @@ export function MemberBundleSection() {
     });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {(bundlesQuery.isError || entitlementsQuery.isError) && (
         <div
           role="alert"
@@ -189,195 +175,209 @@ export function MemberBundleSection() {
           </Button>
         </div>
       )}
-      {groupedEntitlements.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Package className="h-4 w-4" /> Kuota paket aktif
+      <section className="@container min-w-0 space-y-4">
+        <div className="space-y-1">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Package className="h-4 w-4" /> Kuota paket aktif
+          </CardTitle>
+          <CardDescription>
+            Kuota otomatis digunakan saat mengunduh produk terkait (0 kredit).
+          </CardDescription>
+        </div>
+        {entitlementsQuery.isLoading ? (
+          <Skeleton className="h-24 rounded-xl" />
+        ) : (
+          groupedEntitlements.length === 0 &&
+          !entitlementsQuery.isError && (
+            <p className="rounded-xl border border-dashed border-border bg-card/50 p-4 text-sm text-muted-foreground">
+              Belum ada kuota paket aktif.
+            </p>
+          )
+        )}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-3">
+          {groupedEntitlements.map((group) => (
+            <div
+              key={group.purchaseId}
+              className="min-w-0 rounded-xl border border-border bg-card p-4 text-sm shadow-xs"
+            >
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-foreground">{group.bundleName}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {group.expiresAt
+                        ? `Berlaku s/d ${new Date(group.expiresAt).toLocaleDateString('id-ID')}`
+                        : 'Tanpa batas waktu'}
+                    </p>
+                  </div>
+                  <Badge variant="success" className="shrink-0">
+                    Sisa {group.totalRemaining}/{group.totalQuota}
+                  </Badge>
+                </div>
+                <ul className="mt-3 space-y-2 border-t border-border/60 pt-3 text-sm text-muted-foreground">
+                  {group.items.map((item) => (
+                    <li key={item.productId} className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 break-words">• {item.productName}</span>
+                      <span className="shrink-0 font-medium text-foreground tabular-nums">
+                        {item.remaining}/{item.total}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="@container min-w-0 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <CardTitle className="text-lg">
+              Paket tersedia
+              {!bundlesQuery.isLoading && !bundlesQuery.isError && ` (${bundles.length})`}
             </CardTitle>
             <CardDescription>
-              Kuota otomatis digunakan saat mengunduh produk terkait (0 kredit).
+              Beli paket kuota unduhan dengan saldo kredit atau QRIS.
             </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {groupedEntitlements.map((group) => (
-              <div
-                key={group.purchaseId}
-                className="flex flex-col justify-between rounded-lg border border-border bg-background/60 p-3 text-sm"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">{group.bundleName}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {group.expiresAt
-                          ? `Berlaku s/d ${new Date(group.expiresAt).toLocaleDateString('id-ID')}`
-                          : 'Tanpa batas waktu'}
-                      </p>
-                    </div>
-                    <Badge variant="success" className="shrink-0">
-                      Sisa {group.totalRemaining}/{group.totalQuota}
-                    </Badge>
-                  </div>
-                  <ul className="mt-2.5 space-y-1 border-t border-border/60 pt-2 text-xs text-muted-foreground">
-                    {group.items.map((item) => (
-                      <li key={item.productId} className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 truncate">• {item.productName}</span>
-                        <span className="shrink-0 font-medium text-foreground tabular-nums">
-                          {item.remaining}/{item.total}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {bundles.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-lg">Paket tersedia ({bundles.length})</CardTitle>
-              <CardDescription>
-                Beli paket kuota unduhan dengan saldo kredit atau QRIS.
-              </CardDescription>
+          </div>
+          {bundles.length > 3 && (
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari paket atau produk…"
+                className="pl-9"
+                aria-label="Cari paket bundling"
+              />
             </div>
-            {bundles.length > 3 && (
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari paket atau produk…"
-                  className="pl-9"
-                  aria-label="Cari paket bundling"
-                />
-              </div>
-            )}
-          </div>
-          <div className="space-y-4">
-            {errorMsg && (
-              <p
-                role="alert"
-                className="rounded-lg border border-error/20 bg-error-soft p-3 text-sm text-error-text"
-              >
-                {errorMsg}
-              </p>
-            )}
-            {successMsg && (
-              <p
-                role="status"
-                aria-live="polite"
-                className="flex items-start gap-1.5 rounded-lg border border-success/20 bg-success-soft p-3 text-sm text-success-text"
-              >
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                {successMsg}
-              </p>
-            )}
-            {visibleBundles.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
-                Tidak ada paket bundling yang cocok dengan "{searchQuery}".
-              </p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleBundles.map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-input"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <h4 className="font-semibold leading-snug text-foreground">{b.name}</h4>
-                          {b.description && (
-                            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                              {b.description}
-                            </p>
-                          )}
-                        </div>
-                        <div className="shrink-0 rounded-lg bg-muted/50 px-2.5 py-1 text-right">
-                          <p className="text-sm font-bold tabular-nums text-foreground">
-                            {b.priceCredits.toLocaleString('id-ID')} kredit
-                          </p>
-                          <p className="text-[11px] tabular-nums text-muted-foreground">
-                            Rp{b.priceRupiah.toLocaleString('id-ID')}
-                          </p>
-                        </div>
-                      </div>
-                      <ul className="space-y-1 border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
-                        {b.items.map((item) => (
-                          <li key={item.id} className="flex items-center justify-between gap-2">
-                            <span className="truncate">• {item.product.name}</span>
-                            <span className="shrink-0 font-medium text-foreground tabular-nums">
-                              {item.quota}x
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-3">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="flex-1"
-                        disabled={purchaseMutation.isPending}
-                        onClick={() =>
-                          purchaseMutation.mutate({
-                            bundleId: b.id,
-                            bundleName: b.name,
-                            paymentMethod: 'WALLET',
-                          })
-                        }
-                      >
-                        <Wallet className="mr-1.5 h-3.5 w-3.5" /> Saldo
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="flex-1"
-                        disabled={purchaseMutation.isPending}
-                        onClick={() =>
-                          purchaseMutation.mutate({
-                            bundleId: b.id,
-                            bundleName: b.name,
-                            paymentMethod: 'QRIS',
-                          })
-                        }
-                      >
-                        <QrCode className="mr-1.5 h-3.5 w-3.5" /> QRIS
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            {hasMoreBundles && (
-              <div className="flex justify-center pt-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowAllBundles((prev) => !prev)}
+          )}
+        </div>
+        <div className="space-y-4">
+          {errorMsg && (
+            <p
+              role="alert"
+              className="rounded-lg border border-error/20 bg-error-soft p-3 text-sm text-error-text"
+            >
+              {errorMsg}
+            </p>
+          )}
+          {successMsg && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-1.5 rounded-lg border border-success/20 bg-success-soft p-3 text-sm text-success-text"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              {successMsg}
+            </p>
+          )}
+          {bundlesQuery.isLoading ? (
+            <div role="status" aria-label="Memuat paket" className="grid gap-3 sm:grid-cols-2">
+              <Skeleton className="h-40 rounded-xl" />
+              <Skeleton className="h-40 rounded-xl" />
+            </div>
+          ) : bundlesQuery.isError && !bundlesQuery.data ? null : bundles.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border bg-card/50 p-4 text-sm text-muted-foreground">
+              Belum ada paket yang tersedia.
+            </p>
+          ) : visibleBundles.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
+              Tidak ada paket bundling yang cocok dengan "{searchQuery}".
+            </p>
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-3">
+              {visibleBundles.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-colors hover:border-input"
                 >
-                  {showAllBundles ? (
-                    <>
-                      <ChevronUp className="mr-1.5 h-4 w-4" />
-                      Tampilkan lebih sedikit
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown className="mr-1.5 h-4 w-4" />
-                      Lihat semua paket ({filteredBundles.length})
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h4 className="font-semibold leading-snug text-foreground">{b.name}</h4>
+                        {b.description && (
+                          <p className="mt-1 text-sm text-muted-foreground">{b.description}</p>
+                        )}
+                      </div>
+                      <div className="shrink-0 rounded-lg bg-muted/50 px-2.5 py-1 text-right">
+                        <p className="text-sm font-bold tabular-nums text-foreground">
+                          {b.priceCredits.toLocaleString('id-ID')} kredit
+                        </p>
+                        <p className="text-sm tabular-nums text-muted-foreground">
+                          Rp{b.priceRupiah.toLocaleString('id-ID')}
+                        </p>
+                      </div>
+                    </div>
+                    <ul className="space-y-2 border-t border-border/60 pt-3 text-sm text-muted-foreground">
+                      {b.items.map((item) => (
+                        <li key={item.id} className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 break-words">• {item.product.name}</span>
+                          <span className="shrink-0 font-medium text-foreground tabular-nums">
+                            {item.quota}x
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      disabled={purchaseMutation.isPending}
+                      onClick={() =>
+                        purchaseMutation.mutate({
+                          bundleId: b.id,
+                          bundleName: b.name,
+                          paymentMethod: 'WALLET',
+                        })
+                      }
+                    >
+                      <Wallet className="mr-1.5 h-3.5 w-3.5" /> Saldo
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      disabled={purchaseMutation.isPending}
+                      onClick={() =>
+                        purchaseMutation.mutate({
+                          bundleId: b.id,
+                          bundleName: b.name,
+                          paymentMethod: 'QRIS',
+                        })
+                      }
+                    >
+                      <QrCode className="mr-1.5 h-3.5 w-3.5" /> QRIS
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {hasMoreBundles && (
+            <div className="flex justify-center pt-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowAllBundles((prev) => !prev)}
+              >
+                {showAllBundles ? (
+                  <>
+                    <ChevronUp className="mr-1.5 h-4 w-4" />
+                    Tampilkan lebih sedikit
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="mr-1.5 h-4 w-4" />
+                    Lihat semua paket ({filteredBundles.length})
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
