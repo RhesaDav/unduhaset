@@ -7,7 +7,7 @@ import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { useAuth } from '@/hooks/useAuth';
 import { appConfig } from '@/config/env';
 import { cn } from '@/lib/utils';
-import { filterNavByPermission } from './nav-config';
+import { filterNavByPermission, isNavItemActive } from './nav-config';
 
 interface RailNavProps {
   pinned: boolean;
@@ -104,7 +104,7 @@ export function RailNav({ pinned, onTogglePin }: RailNavProps) {
             <ul className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
-                const active = location.pathname === item.to;
+                const active = isNavItemActive(location.pathname, item.to);
                 return (
                   <li key={item.to}>
                     <Link

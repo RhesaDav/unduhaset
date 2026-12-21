@@ -352,6 +352,7 @@ model BundlePurchase {
   paymentMethod BundlePaymentMethod
   status        BundlePurchaseStatus @default(PENDING)
   priceCredits  Int
+  fulfillmentSnapshot Json?
   amountRupiah  Int                  @default(0)
   uniqueCode    Int                  @default(0)
   totalAmount   Int                  @default(0)

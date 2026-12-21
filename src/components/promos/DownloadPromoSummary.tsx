@@ -141,7 +141,7 @@ export function DownloadPromoSummary({ onClaimed }: { onClaimed?: () => void }) 
         <Skeleton className="mt-3 h-16 w-full rounded-lg" />
       ) : (
         promos.length > 0 && (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
             {promos.map((promo) => (
               <li key={promo.id} className="rounded-lg border border-border bg-background/60 p-3">
                 <div className="flex items-start justify-between gap-2">

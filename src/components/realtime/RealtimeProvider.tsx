@@ -90,6 +90,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         void queryClient.invalidateQueries({ queryKey: ['wallet'] });
         void queryClient.invalidateQueries({ queryKey: ['wallet-topups'] });
         void queryClient.invalidateQueries({ queryKey: ['wallet-topup'] });
+        void queryClient.invalidateQueries({ queryKey: ['bundle-purchase'] });
+        void queryClient.invalidateQueries({ queryKey: ['bundle-purchases'] });
+        void queryClient.invalidateQueries({ queryKey: ['my-bundle-entitlements'] });
         void queryClient.invalidateQueries({ queryKey: ['download-history'] });
         void queryClient.invalidateQueries({ queryKey: ['overview-stats'] });
         void queryClient.invalidateQueries({ queryKey: ['referral-summary'] });

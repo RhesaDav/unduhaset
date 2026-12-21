@@ -13,7 +13,7 @@ import { TopBar } from './TopBar';
 import { MobileTabBar } from './MobileTabBar';
 import { CommandPalette } from './CommandPalette';
 import { PageTransition } from './PageTransition';
-import { filterNavByPermission } from './nav-config';
+import { filterNavByPermission, isNavItemActive } from './nav-config';
 
 const PINNED_KEY = 'unduhaset-rail-pinned';
 
@@ -112,7 +112,7 @@ export function AppShell() {
               <ul className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = location.pathname === item.to;
+                  const active = isNavItemActive(location.pathname, item.to);
                   return (
                     <li key={item.to}>
                       <Link

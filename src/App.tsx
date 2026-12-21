@@ -35,6 +35,9 @@ const DownloadHistoryPage = lazy(() =>
 const WalletPage = lazy(() =>
   import('@/pages/WalletPage').then((module) => ({ default: module.WalletPage })),
 );
+const PaymentQrPage = lazy(() =>
+  import('@/pages/PaymentQrPage').then((module) => ({ default: module.PaymentQrPage })),
+);
 const ProductManagementPage = lazy(() =>
   import('@/pages/ProductManagementPage').then((module) => ({
     default: module.ProductManagementPage,
@@ -131,6 +134,14 @@ export function App() {
                 element={
                   <ProtectedRoute permission="wallet:read">
                     <WalletPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wallet/pembayaran/:jenis/:id"
+                element={
+                  <ProtectedRoute permission="wallet:read">
+                    <PaymentQrPage />
                   </ProtectedRoute>
                 }
               />
